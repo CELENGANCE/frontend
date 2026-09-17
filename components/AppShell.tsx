@@ -1,0 +1,40 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { ReactNode } from "react";
+
+const items = [
+  ["/dashboard", "⌂", "Ringkasan"],
+  ["/transactions", "↔", "Transaksi"],
+  ["/goals", "◎", "Goals"],
+  ["/profile", "○", "Profil"],
+];
+
+export default function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const logout = () => {
+    localStorage.removeItem("celengance_token");
+    localStorage.removeItem("celengance_user");
+    router.push("/");
+  };
+
+  return (
+    <main className="app-shell">
+      <aside className="sidebar">
+        <div className="brand"><span className="brand-mark">C</span><span>CELENGANCE</span></div>
+        <div className="profile-mini"><div className="avatar">C</div><div><strong>Celengance user</strong><span>Personal account</span></div></div>
+        <nav className="nav-list" aria-label="Navigasi utama">
+          {items.map(([href, icon, label]) => <Link className={pathname === href ? "nav-item active" : "nav-item"} href={href} key={href}><span>{icon}</span>{label}</Link>)}
+        </nav>
+        <div className="sidebar-bottom"><div className="connection connected"><span className="status-dot" />Backend terhubung</div><button className="nav-item" onClick={logout}><span>↪</span>Keluar</button></div>
+      </aside>
+      <section className="content-area">
+        <header className="topbar"><div className="mobile-brand"><span className="brand-mark">C</span> CELENGANCE</div><div className="topbar-actions"><div className="avatar small">C</div></div></header>
+        <div className="content-inner">{children}</div>
+      </section>
+    </main>
+  );
+}
