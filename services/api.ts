@@ -36,6 +36,10 @@ export type Goal = {
 export type Summary = { income: number; expense: number; balance: number; active_goals: number };
 export type Profile = { id: number; name: string; email: string };
 export type Category = { id: number; name: string; type: "income" | "expense" };
+export type FinancialAdvice = {
+  advice: { type: string; title: string; message: string }[];
+  spending_by_category: { category: string; total: number }[];
+};
 
 export function getApiErrorMessage(error: unknown, fallback: string) {
   if (axios.isAxiosError(error)) return error.response?.data?.message || fallback;
@@ -52,6 +56,10 @@ export const dashboardApi = {
   profile: () => api.get("/api/users/me"),
   updateProfile: (data: { name: string; email: string }) => api.put("/api/users/me", data),
   saveOnboarding: (data: { income: number; daily_expense: number; biggest_expense: string; consumption_habit: string }) => api.put("/api/users/onboarding", data),
+};
+
+export const aiApi = {
+  advice: () => api.get<{ data: FinancialAdvice }>("/api/ai/advice"),
 };
 
 export const transactionsApi = {
