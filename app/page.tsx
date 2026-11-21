@@ -5,12 +5,54 @@ import { useRouter } from "next/navigation";
 import { auth, getApiErrorMessage } from "@/services/api";
 
 export default function LoginPage() {
-  const router = useRouter(); const [registerMode, setRegisterMode] = useState(false); const [error, setError] = useState(""); const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setLoading(true); setError(""); const form = new FormData(event.currentTarget);
-    try { const response = registerMode ? await auth.register(String(form.get("name")), String(form.get("email")), String(form.get("password"))) : await auth.login(String(form.get("email")), String(form.get("password")));
-      if (registerMode) { setRegisterMode(false); setError("Akun berhasil dibuat. Silakan masuk."); } else { localStorage.setItem("celengance_token", response.data.token); localStorage.setItem("celengance_user", JSON.stringify(response.data.data)); router.push(response.data.data.onboarding_completed ? "/dashboard" : "/onboarding"); }
-    } catch (requestError: unknown) { setError(getApiErrorMessage(requestError, "Tidak dapat terhubung ke backend.")); } finally { setLoading(false); }
+    event.preventDefault();
+    setLoading(true);
+    setError("");
+    const form = new FormData(event.currentTarget);
+
+    try {
+      const response = await auth.login(
+        String(form.get("email")),
+        String(form.get("password")),
+      );
+      if (response.data.data.role !== "admin") {
+        setError("Akun ini bukan administrator. Gunakan akun admin untuk masuk.");
+        return;
+      }
+      localStorage.setItem("celengance_token", response.data.token);
+      localStorage.setItem("celengance_user", JSON.stringify(response.data.data));
+      router.push("/dashboard");
+    } catch (requestError: unknown) {
+      setError(getApiErrorMessage(requestError, "Tidak dapat terhubung ke backend."));
+    } finally {
+      setLoading(false);
+    }
   }
-  return <main className="auth-page"><div className="auth-intro"><div className="auth-brand"><span className="brand-mark">✦</span><span>Celengance</span></div></div><form className="auth-card" onSubmit={submit}><div className="auth-heading"><h2>{registerMode ? "Buat akun" : "Selamat datang kembali"}</h2><p className="muted">{registerMode ? "Masukkan detail untuk membuat akun" : "Silakan masukkan detail akunmu"}</p></div><div className="auth-tabs" role="tablist" aria-label="Pilih mode akun"><button type="button" role="tab" aria-selected={!registerMode} className={!registerMode ? "active" : ""} onClick={() => { setRegisterMode(false); setError(""); }}>Masuk</button><button type="button" role="tab" aria-selected={registerMode} className={registerMode ? "active" : ""} onClick={() => { setRegisterMode(true); setError(""); }}>Daftar</button></div>{registerMode && <label>Nama<input name="name" required placeholder="Nama lengkap" /></label>}<label>Email<input name="email" type="email" required placeholder="nama@email.com" /></label><label>Password<input name="password" type="password" required minLength={6} placeholder="Minimal 6 karakter" /></label>{error && <p className={error.includes("berhasil") ? "positive" : "negative"}>{error}</p>}<button className="primary-button wide" disabled={loading}>{loading ? "Memproses..." : registerMode ? "Buat Akun" : "Lanjutkan"}</button></form></main>;
+
+  return (
+    <main className="admin-login-page">
+      <section className="admin-login-intro">
+        <div className="brand"><span className="brand-mark">✦</span><span>CELENGANCE</span></div>
+        <p className="eyebrow">ADMINISTRATION</p>
+        <h1>Kelola platform dengan lebih jelas.</h1>
+        <p className="muted">Masuk ke ruang kerja administrator Celengance.</p>
+      </section>
+      <form className="admin-login-card" onSubmit={submit}>
+        <div>
+          <p className="eyebrow">ADMINISTRATOR</p>
+          <h2>Masuk ke panel admin</h2>
+          <p className="muted">Akses terbatas untuk akun administrator.</p>
+        </div>
+        <label>Email<input name="email" type="email" required autoComplete="username" placeholder="admin@email.com" /></label>
+        <label>Password<input name="password" type="password" required autoComplete="current-password" placeholder="Masukkan password" /></label>
+        {error && <p className="negative" role="alert">{error}</p>}
+        <button className="primary-button wide" disabled={loading}>{loading ? "Memverifikasi..." : "Masuk sebagai admin"}</button>
+      </form>
+    </main>
+  );
 }

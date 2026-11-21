@@ -3,8 +3,8 @@ import "./globals.css";
 import QueryProvider from "@/providers/QueryProvider";
 
 export const metadata: Metadata = {
-  title: "Celengance | Financial clarity",
-  description: "Personal finance dashboard untuk hidup yang lebih terencana.",
+  title: "Celengance | Admin",
+  description: "Panel administrasi platform Celengance.",
 };
 
 export default function RootLayout({
