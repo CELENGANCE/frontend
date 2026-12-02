@@ -39,10 +39,12 @@ export default function AdminDashboardPage() {
   const [adminName, setAdminName] = useState("Administrator");
   const [notificationTitle, setNotificationTitle] = useState("");
   const [notificationBody, setNotificationBody] = useState("");
-  const [notificationHistory, setNotificationHistory] = useState([
-    { title: "Pemeliharaan sistem", body: "Layanan akan dipelihara pukul 23.00 WIB.", target: "Sistem", sent: "Hari ini, 09.00" },
-    { title: "Fitur AI diperbarui", body: "Analisis keuangan kini memberikan rekomendasi lebih detail.", target: "Pengumuman admin", sent: "Kemarin, 14.30" },
-  ]);
+  const [notificationHistory, setNotificationHistory] = useState<Array<{
+    title: string;
+    body: string;
+    target: string;
+    sent: string;
+  }>>([]);
 
   const loadAdminData = useCallback(async () => {
     try {
@@ -305,7 +307,7 @@ export default function AdminDashboardPage() {
         </section>
 
         <section id="notifications" className="admin-section">
-          <div className="admin-section-heading"><div><p className="eyebrow">COMMUNICATION CENTER</p><h2>Notifications</h2></div><span className="admin-demo-badge">Komposer demo</span></div>
+          <div className="admin-section-heading"><div><p className="eyebrow">COMMUNICATION CENTER</p><h2>Notifications</h2></div></div>
           <div className="admin-notification-grid">
             <form className="admin-notification-form" onSubmit={sendNotification}>
               <div className="admin-notification-kind"><span>Pengumuman admin</span><small>Dikirim ke seluruh pengguna</small></div>
