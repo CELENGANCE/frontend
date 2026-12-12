@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="28" fill="#ffffff"/>
+  <ellipse cx="122" cy="196" rx="78" ry="11" fill="#e2e8f0" opacity="0.7"/>
+  <!-- Rear Wheel -->
+  <circle cx="66" cy="166" r="28" fill="#18181b"/>
+  <circle cx="66" cy="166" r="16" fill="#3f3f46"/>
+  <circle cx="66" cy="166" r="6" fill="#d4d4d8"/>
+  <!-- Front Wheel -->
+  <circle cx="176" cy="168" r="28" fill="#18181b"/>
+  <circle cx="176" cy="168" r="16" fill="#3f3f46"/>
+  <circle cx="176" cy="168" r="6" fill="#d4d4d8"/>
+  <!-- Exhaust & Swingarm -->
+  <path d="M66 166L112 152L116 165L74 176Z" fill="#27272a"/>
+  <path d="M40 144L88 152L85 162L38 153Z" fill="#52525b"/>
+  <!-- Sport Scooter Body -->
+  <path d="M46 112C68 108 98 110 120 124L142 136L164 110L178 118L154 156L110 162L64 134L46 112Z" fill="#18181b"/>
+  <path d="M52 106C76 100 104 106 126 122L108 134C88 124 68 122 48 122Z" fill="#27272a"/>
+  <!-- Seat -->
+  <path d="M52 104C72 98 98 100 118 114L104 120C86 112 66 110 48 110Z" fill="#09090b"/>
+  <!-- Front Fairing & Shield -->
+  <path d="M148 76L176 92L188 124L168 140L148 122L144 92Z" fill="#18181b"/>
+  <path d="M168 96L186 108L182 118L164 108Z" fill="#38bdf8" opacity="0.85"/>
+  <!-- Front Fork -->
+  <path d="M158 112L176 168" stroke="#52525b" stroke-width="7" stroke-linecap="round"/>
+  <!-- Handlebars & Mirrors -->
+  <path d="M142 68L164 76" stroke="#18181b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M146 68L136 52M158 72L166 54" stroke="#27272a" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="132" cy="50" rx="9" ry="5" fill="#18181b"/>
+  <ellipse cx="169" cy="52" rx="9" ry="5" fill="#18181b"/>
+  <!-- Sport Accent Line -->
+  <path d="M74 124L122 142" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

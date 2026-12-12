@@ -66,4 +66,10 @@ export const goalsApi = {
   deposit: (id: number, amount: number) => api.post(`/api/goals/${id}/deposit`, { amount }),
 };
 
+export const aiApi = {
+  insights: (payload: Record<string, unknown>) => api.post("/api/ai/insights", payload),
+  advice: () => api.get("/api/ai/advice"),
+  extractReceipt: (text: string) => api.post("/api/ai/receipt", { text }),
+};
+
 export default api;
