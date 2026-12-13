@@ -62,6 +62,34 @@ export type AuthSession = {
   token: string;
   data: { id: number; name: string; email: string; role: string; onboarding_completed: boolean };
 };
+export type Category = {
+  id: number;
+  name: string;
+  type: "income" | "expense";
+};
+export type DashboardSummary = {
+  income: number;
+  expense: number;
+  balance: number;
+  active_goals?: number;
+};
+export type ApiGoal = {
+  id: number;
+  name: string;
+  target_amount: number;
+  current_amount: number;
+  deadline: string;
+  percentage?: number;
+  remaining_amount?: number;
+};
+export type ApiTransaction = {
+  id: number;
+  type: "income" | "expense";
+  amount: number;
+  description: string | null;
+  transaction_date: string;
+  category_name: string;
+};
 
 export function getApiErrorMessage(error: unknown, fallback: string) {
   if (axios.isAxiosError(error)) return error.response?.data?.message || fallback;
@@ -71,6 +99,30 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
 export const auth = {
   login: (email: string, password: string) =>
     api.post<AuthSession>("/api/auth/login", { email, password }),
+};
+
+export const dashboardApi = {
+  summary: () => api.get<{ data: DashboardSummary }>("/api/transactions/summary"),
+};
+
+export const goalsApi = {
+  list: () => api.get<{ data: ApiGoal[] }>("/api/goals"),
+  create: (data: { name: string; target_amount: number; deadline: string }) =>
+    api.post<{ data: ApiGoal }>("/api/goals", data),
+  deposit: (id: number, amount: number) =>
+    api.post(`/api/goals/${id}/deposit`, { amount }),
+};
+
+export const transactionsApi = {
+  list: () => api.get<{ data: ApiTransaction[] }>("/api/transactions"),
+  categories: () => api.get<{ data: Category[] }>("/api/categories"),
+  create: (data: {
+    category_id: number;
+    type: "income" | "expense";
+    amount: number;
+    description: string;
+    transaction_date?: string;
+  }) => api.post("/api/transactions", data),
 };
 
 export const adminApi = {
@@ -90,6 +142,14 @@ export const adminApi = {
     api.get<{ data: AdminNotification[] }>("/api/notifications/history"),
   sendNotification: (title: string, body: string) =>
     api.post<{ data: AdminNotification }>("/api/notifications", { title, body }),
+};
+
+export const aiApi = {
+  insights: (payload: Record<string, unknown>) =>
+    api.post("/api/ai/insights", payload, { timeout: 20_000 }),
+  advice: () => api.get("/api/ai/advice", { timeout: 20_000 }),
+  extractReceipt: (text: string) =>
+    api.post("/api/ai/receipt", { text }, { timeout: 20_000 }),
 };
 
 export default api;
