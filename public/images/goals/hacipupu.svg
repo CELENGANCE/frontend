@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="28" fill="#f7f8f7"/>
+  <!-- Cute Collectible Figurine -->
+  <ellipse cx="120" cy="204" rx="44" ry="8" fill="#e2e8f0"/>
+  <!-- Hat -->
+  <path d="M64 92C68 58 92 44 120 44C148 44 172 58 176 92H64Z" fill="#fef08a"/>
+  <path d="M74 90C80 64 98 54 120 54C142 54 160 64 166 90" fill="#fde047" opacity="0.6"/>
+  <rect x="58" y="86" width="124" height="14" rx="7" fill="#facc15"/>
+  <!-- Head & Face -->
+  <circle cx="120" cy="116" r="34" fill="#fde2c8"/>
+  <!-- Hair Bangs -->
+  <path d="M88 104C94 94 106 90 120 90C134 90 146 94 152 104C142 98 134 102 126 98C118 104 106 102 98 98C94 102 91 104 88 104Z" fill="#5c4033"/>
+  <!-- Eyes & Blush -->
+  <circle cx="107" cy="118" r="4.5" fill="#1f2937"/>
+  <circle cx="133" cy="118" r="4.5" fill="#1f2937"/>
+  <circle cx="105.5" cy="116.5" r="1.4" fill="#ffffff"/>
+  <circle cx="131.5" cy="116.5" r="1.4" fill="#ffffff"/>
+  <ellipse cx="97" cy="126" rx="5.5" ry="3.2" fill="#fda4af" opacity="0.7"/>
+  <ellipse cx="143" cy="126" rx="5.5" ry="3.2" fill="#fda4af" opacity="0.7"/>
+  <path d="M116 127C118 130 122 130 124 127" stroke="#9a6b54" stroke-width="2" stroke-linecap="round"/>
+  <!-- Outfit Overalls -->
+  <rect x="96" y="148" width="48" height="36" rx="12" fill="#93c5fd"/>
+  <rect x="104" y="152" width="32" height="14" rx="6" fill="#fef08a"/>
+  <!-- Arms -->
+  <rect x="82" y="150" width="14" height="24" rx="7" fill="#fde2c8"/>
+  <rect x="144" y="150" width="14" height="24" rx="7" fill="#fde2c8"/>
+  <!-- Shoes -->
+  <rect x="98" y="184" width="18" height="14" rx="7" fill="#facc15"/>
+  <rect x="124" y="184" width="18" height="14" rx="7" fill="#facc15"/>
+</svg>

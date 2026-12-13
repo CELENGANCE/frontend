@@ -66,4 +66,22 @@ export const goalsApi = {
   deposit: (id: number, amount: number) => api.post(`/api/goals/${id}/deposit`, { amount }),
 };
 
+export const aiApi = {
+  insights: (payload: Record<string, unknown>) => api.post("/api/ai/insights", payload),
+  advice: () => api.get("/api/ai/advice"),
+  extractReceipt: (text: string) => api.post("/api/ai/receipt", { text }),
+};
+
+export const adminApi = {
+  dashboard: () => api.get("/api/admin/dashboard"),
+  members: () => api.get("/api/admin/members"),
+  createMember: (data: { name: string; email: string; password: string }) =>
+    api.post("/api/admin/members", data),
+  setMemberStatus: (id: number, status: "active" | "suspended" | "blocked") =>
+    api.patch(`/api/admin/members/${id}/status`, { status }),
+  notificationsHistory: () => api.get("/api/notifications/history"),
+  sendAnnouncement: (data: { title: string; body: string }) =>
+    api.post("/api/notifications", data),
+};
+
 export default api;

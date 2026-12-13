@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="28" fill="#ffffff"/>
+  <!-- Football Jersey Silhouette -->
+  <path d="M84 44L52 64L38 106L68 116L74 96V198H166V96L172 116L202 106L188 64L156 44C144 56 132 62 120 62C108 62 96 56 84 44Z" fill="#c81e1e"/>
+  <!-- Shading -->
+  <path d="M120 62C132 62 144 56 156 44L188 64L202 106L172 116L166 96V198H120V62Z" fill="#b91c1c"/>
+  <!-- Collar -->
+  <path d="M84 44C96 58 108 64 120 64C132 64 144 58 156 44" stroke="#18181b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M90 48C100 59 110 64 120 64C130 64 140 59 150 48" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Shoulder Stripes -->
+  <path d="M62 58L82 47M66 64L86 53" stroke="#18181b" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M178 58L158 47M174 64L154 53" stroke="#18181b" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Sleeve Cuffs -->
+  <path d="M40 100L69 109" stroke="#18181b" stroke-width="6"/>
+  <path d="M200 100L171 109" stroke="#18181b" stroke-width="6"/>
+  <!-- Crest & Brand Badge -->
+  <circle cx="144" cy="92" r="10" fill="#fbbf24"/>
+  <circle cx="144" cy="92" r="6" fill="#b91c1c"/>
+  <path d="M90 95L98 85L106 95H90Z" fill="#ffffff"/>
+  <!-- Sponsor Graphic -->
+  <rect x="86" y="122" width="68" height="10" rx="5" fill="#ffffff" opacity="0.92"/>
+  <rect x="98" y="138" width="44" height="5" rx="2.5" fill="#ffffff" opacity="0.65"/>
+</svg>
