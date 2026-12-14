@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="28" fill="#ffffff"/>
+  <!-- Book Cover -->
+  <rect x="44" y="24" width="152" height="192" rx="14" fill="#d93829"/>
+  <rect x="44" y="24" width="14" height="192" rx="6" fill="#b7281b"/>
+  <!-- Typography -->
+  <text x="124" y="68" text-anchor="middle" fill="#141414" font-family="Arial, sans-serif" font-weight="900" font-size="30" letter-spacing="-0.5">ANIMAL</text>
+  <text x="124" y="100" text-anchor="middle" fill="#141414" font-family="Arial, sans-serif" font-weight="900" font-size="34" letter-spacing="-0.5">FARM</text>
+  <text x="124" y="124" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="700" font-size="14" letter-spacing="1.2">GEORGE ORWELL</text>
+  <!-- Bottom Minimal Art Band -->
+  <path d="M58 148C86 142 152 142 186 152V198C186 204 180 208 174 208H68C62 208 58 204 58 198V148Z" fill="#fce7e5"/>
+  <circle cx="122" cy="178" r="18" fill="#f5b7b1"/>
+  <circle cx="115" cy="175" r="2.2" fill="#18181b"/>
+  <circle cx="129" cy="175" r="2.2" fill="#18181b"/>
+  <ellipse cx="122" cy="183" rx="6" ry="4" fill="#d93829" opacity="0.65"/>
+</svg>

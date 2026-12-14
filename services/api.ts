@@ -1,7 +1,9 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000",
+  baseURL:
+    process.env.NEXT_PUBLIC_API_URL ||
+    "https://backend-celengance-production.up.railway.app",
   timeout: 5000,
 });
 
@@ -61,6 +63,12 @@ export type AdminAiReview = {
   reviewed_at: string | null;
 };
 
+export type Category = {
+  id: number;
+  name: string;
+  type: "income" | "expense";
+};
+
 export function getApiErrorMessage(error: unknown, fallback: string) {
   if (axios.isAxiosError(error)) return error.response?.data?.message || fallback;
   return fallback;
@@ -68,6 +76,34 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
 
 export const auth = {
   login: (email: string, password: string) => api.post("/api/auth/login", { email, password }),
+  register: (name: string, email: string, password: string) =>
+    api.post("/api/auth/register", { name, email, password }),
+};
+
+export const dashboardApi = {
+  summary: () => api.get("/api/users/dashboard"),
+};
+
+export const goalsApi = {
+  list: () => api.get("/api/goals"),
+  create: (data: {
+    name: string;
+    target_amount: number;
+    deadline: string;
+  }) => api.post("/api/goals", data),
+  deposit: (id: number, amount: number) =>
+    api.post(`/api/goals/${id}/deposit`, { amount }),
+};
+
+export const transactionsApi = {
+  list: () => api.get("/api/transactions"),
+  categories: () => api.get("/api/categories"),
+  create: (data: {
+    category_id: number;
+    type: "income" | "expense";
+    amount: number;
+    description: string;
+  }) => api.post("/api/transactions", data),
 };
 
 export const profileApi = {
@@ -79,7 +115,7 @@ export const profileApi = {
 export const adminApi = {
   dashboard: () =>
     api.get<{ data: AdminAnalytics }>("/api/admin/dashboard"),
-  members: (params: { search?: string; status?: string; page?: number }) =>
+  members: (params: { search?: string; status?: string; page?: number } = {}) =>
     api.get<{
       data: {
         members: AdminMember[];
@@ -108,6 +144,20 @@ export const adminApi = {
     id: number,
     data: { status: "approved" | "flagged"; note?: string },
   ) => api.patch(`/api/admin/ai-reviews/${id}`, data),
+  notificationsHistory: () => api.get("/api/notifications/history"),
+  sendAnnouncement: (data: { title: string; body: string }) =>
+    api.post("/api/notifications", data),
+};
+
+export const aiApi = {
+  chat: (message: string) =>
+    api.post<{ success: boolean; reply: string }>(
+      "/api/ai/chat",
+      JSON.stringify({ message }),
+      { headers: { "Content-Type": "application/json" } },
+    ),
+  advice: () => api.get("/api/ai/advice"),
+  extractReceipt: (text: string) => api.post("/api/ai/receipt", { text }),
 };
 
 export default api;

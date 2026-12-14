@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="240" height="240" rx="28" fill="#f7f5f0"/>
+  <!-- Top Row Press-on Nails -->
+  <rect x="34" y="42" width="28" height="62" rx="14" fill="#27272a"/>
+  <path d="M40 62C46 56 50 56 56 62" stroke="#f5f5f4" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="48" cy="76" r="4" fill="#e5e5e5"/>
+
+  <rect x="70" y="38" width="28" height="66" rx="14" fill="#f5f0e6" stroke="#d6d3d1" stroke-width="1.5"/>
+  <path d="M84 54L87 64L96 64L89 70L91 79L84 74L77 79L79 70L72 64L81 64Z" fill="#7c2d12"/>
+
+  <rect x="106" y="34" width="28" height="70" rx="14" fill="#b91c1c"/>
+  <circle cx="120" cy="68" r="9" stroke="#fef2f2" stroke-width="2.5"/>
+  <circle cx="120" cy="68" r="4" stroke="#fef2f2" stroke-width="2"/>
+
+  <rect x="142" y="38" width="28" height="66" rx="14" fill="#18181b"/>
+  <path d="M150 54C158 64 158 76 150 88M162 54C154 64 154 76 162 88" stroke="#a3a3a3" stroke-width="2" stroke-linecap="round"/>
+
+  <rect x="178" y="44" width="26" height="58" rx="13" fill="#e7e0d0"/>
+  <circle cx="191" cy="72" r="6" fill="#27272a"/>
+
+  <!-- Bottom Row Press-on Nails -->
+  <rect x="36" y="132" width="26" height="60" rx="13" fill="#e7e0d0"/>
+  <path d="M49 148L54 166H44L49 148Z" fill="#18181b"/>
+
+  <rect x="70" y="128" width="28" height="66" rx="14" fill="#f5f0e6" stroke="#d6d3d1" stroke-width="1.5"/>
+  <path d="M84 148L87 158L96 158L89 164L91 173L84 168L77 173L79 164L72 158L81 158Z" fill="#991b1b"/>
+
+  <rect x="106" y="124" width="28" height="72" rx="14" fill="#18181b"/>
+  <circle cx="120" cy="158" r="6" fill="#facc15"/>
+
+  <rect x="142" y="128" width="28" height="66" rx="14" fill="#94a3b8"/>
+  <path d="M148 156L156 146L164 156L156 174Z" fill="#1e293b"/>
+
+  <rect x="178" y="132" width="26" height="60" rx="13" fill="#d97706"/>
+  <circle cx="191" cy="160" r="7" fill="#18181b"/>
+</svg>

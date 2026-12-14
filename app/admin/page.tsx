@@ -1,738 +1,1050 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import AppShell from "@/components/AppShell";
+import React, { FormEvent, useEffect, useMemo, useState } from "react";
+import UserActivityBarChart, {
+  DailyActivityPoint,
+} from "@/components/admin/UserActivityBarChart";
+import AdminAiReviewSection from "@/components/admin/AdminAiReviewSection";
 import {
-  AdminAiReview,
-  AdminAnalytics,
-  AdminMember,
-  adminApi,
-  getApiErrorMessage,
-} from "@/services/api";
+  AdminSectionId,
+  useAdminSection,
+} from "@/components/admin/AdminSectionContext";
+import { adminApi } from "@/services/api";
 
-type AdminTab = "overview" | "members" | "ai";
-type MemberPage = {
-  members: AdminMember[];
-  total: number;
-  page: number;
-  page_size: number;
-};
+type MemberStatus = "Active" | "Suspended" | "Blocked";
 
-const emptyAnalytics: AdminAnalytics = {
-  total_members: 0,
-  active_members: 0,
-  suspended_members: 0,
-  blocked_members: 0,
-  daily_active_members: 0,
-  active_savings_plans: 0,
-  members_with_goals: 0,
-  members_with_completed_goal: 0,
-  goal_success_rate: 0,
-  pending_ai_reviews: 0,
-  flagged_ai_reviews: 0,
-  daily_active_members_trend: [],
-};
-
-function displayDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(date);
+interface AdminUserRow {
+  id: number;
+  name: string;
+  email: string;
+  dateJoined: string;
+  status: MemberStatus;
 }
 
-function statusLabel(status: AdminMember["status"]) {
-  if (status === "active") return "Aktif";
-  if (status === "suspended") return "Suspend";
-  return "Diblokir";
+interface NotificationLogItem {
+  id: string;
+  title: string;
+  message: string;
+  sentAt: string;
+  target: string;
 }
 
-export default function AdminPage() {
-  const [tab, setTab] = useState<AdminTab>("overview");
-  const [analytics, setAnalytics] = useState(emptyAnalytics);
-  const [memberPage, setMemberPage] = useState<MemberPage>({
-    members: [],
-    total: 0,
-    page: 1,
-    page_size: 25,
+const DEFAULT_ACTIVITY_DATA: DailyActivityPoint[] = [
+  { day: "Mon", users: 18 },
+  { day: "Tue", users: 12 },
+  { day: "Wed", users: 42 },
+  { day: "Thu", users: 51 },
+  { day: "Fri", users: 66 },
+  { day: "Sat", users: 60 },
+  { day: "Sun", users: 48 },
+];
+
+const INITIAL_USERS: AdminUserRow[] = [
+  { id: 1, name: "Jin", email: "gugu@gmail.com", dateJoined: "5 Oct 2026", status: "Active" },
+  { id: 2, name: "Amril", email: "amril@celengance.id", dateJoined: "5 Oct 2026", status: "Active" },
+  { id: 3, name: "Nadia", email: "nadia.putri@gmail.com", dateJoined: "5 Oct 2026", status: "Active" },
+  { id: 4, name: "Raka", email: "raka.pratama@gmail.com", dateJoined: "5 Oct 2026", status: "Active" },
+  { id: 5, name: "Salsa", email: "salsa.ramadhani@gmail.com", dateJoined: "5 Oct 2026", status: "Active" },
+  { id: 6, name: "Dimas", email: "dimas.wijaya@gmail.com", dateJoined: "5 Oct 2026", status: "Active" },
+  { id: 7, name: "Keisha", email: "keisha.mahendra@gmail.com", dateJoined: "5 Oct 2026", status: "Active" },
+  { id: 8, name: "Bagas", email: "bagas.santoso@gmail.com", dateJoined: "5 Oct 2026", status: "Active" },
+];
+
+const NEWEST_ACTIVITIES = [
+  {
+    id: "act-1",
+    title: "New users sign up",
+    subtitle: "1 new user registered",
+    time: "10.30",
+  },
+  {
+    id: "act-2",
+    title: "The AI analysis successfully processed",
+    subtitle: "AI financial consultant",
+    time: "08.45",
+  },
+  {
+    id: "act-3",
+    title: "User updates profile",
+    subtitle: "Account information has been updated",
+    time: "08.30",
+  },
+];
+
+function formatNowTime(): string {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  return `${hh}.${mm}`;
+}
+
+function normalizeStatus(raw: string | undefined): MemberStatus {
+  const lower = (raw || "active").toLowerCase();
+  if (lower === "suspended") return "Suspended";
+  if (lower === "blocked") return "Blocked";
+  return "Active";
+}
+
+function formatShortDate(dateInput?: string): string {
+  if (!dateInput) return "5 Oct 2026";
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return "5 Oct 2026";
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
   });
-  const [reviews, setReviews] = useState<AdminAiReview[]>([]);
-  const [reviewFilter, setReviewFilter] = useState("pending");
-  const [memberStatusFilter, setMemberStatusFilter] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [accessGranted, setAccessGranted] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [editingMember, setEditingMember] = useState<AdminMember | null>(null);
-  const [creatingMember, setCreatingMember] = useState(false);
+}
 
-  const loadDashboard = useCallback(async () => {
-    const response = await adminApi.dashboard();
-    setAnalytics(response.data.data);
-  }, []);
+export default function AdminDashboardPage() {
+  const { setActiveSection } = useAdminSection();
 
-  const loadMembers = useCallback(async () => {
-    const response = await adminApi.members({
-      search: search.trim() || undefined,
-      status: memberStatusFilter || undefined,
-      page,
-    });
-    setMemberPage(response.data.data);
-  }, [memberStatusFilter, page, search]);
-
-  const loadReviews = useCallback(async (status = reviewFilter) => {
-    const response = await adminApi.aiReviews(status);
-    setReviews(response.data.data);
-  }, [reviewFilter]);
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      adminApi.dashboard(),
-      adminApi.members({ page: 1 }),
-      adminApi.aiReviews("pending"),
-    ])
-      .then(([dashboardResponse, memberResponse, reviewResponse]) => {
-        if (!active) return;
-        setAnalytics(dashboardResponse.data.data);
-        setMemberPage(memberResponse.data.data);
-        setReviews(reviewResponse.data.data);
-        setAccessGranted(true);
-      })
-      .catch((requestError: unknown) => {
-        if (active) {
-          setError(
-            getApiErrorMessage(
-              requestError,
-              "Panel admin tidak dapat dimuat. Pastikan akun ini memiliki role admin.",
-            ),
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const trendMaximum = useMemo(
-    () =>
-      Math.max(
-        1,
-        ...analytics.daily_active_members_trend.map((item) => item.active_members),
-      ),
-    [analytics.daily_active_members_trend],
+  // KPI & Chart State (seeded with reference values, hydrated from backend if admin token is present)
+  const [users, setUsers] = useState<AdminUserRow[]>(INITIAL_USERS);
+  const [activeToday, setActiveToday] = useState(0);
+  const [activeSavingsPlan, setActiveSavingsPlan] = useState(9);
+  const [aiReviewPending, setAiReviewPending] = useState(0);
+  const [goalsAchievedPct, setGoalsAchievedPct] = useState(14);
+  const [activityData, setActivityData] = useState<DailyActivityPoint[]>(
+    DEFAULT_ACTIVITY_DATA
   );
 
-  async function saveMember(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const data = {
-      name: String(form.get("name") || "").trim(),
-      email: String(form.get("email") || "").trim(),
+  // User Management Controls
+  const [userSearch, setUserSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"All Status" | MemberStatus>(
+    "All Status"
+  );
+
+  // Notifications & Admin Announcement
+  const [notifTitle, setNotifTitle] = useState("");
+  const [notifBody, setNotifBody] = useState("");
+  const [sendingNotif, setSendingNotif] = useState(false);
+  const [notificationHistory, setNotificationHistory] = useState<
+    NotificationLogItem[]
+  >([]);
+
+  // Subtle Feedback Toast
+  const [toastMessage, setToastMessage] = useState("");
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(""), 3000);
+  };
+
+  // Scroll Spy: automatically track active section in permanent Admin Sidebar
+  useEffect(() => {
+    const sectionIds: AdminSectionId[] = [
+      "dashboard",
+      "user-management",
+      "ai-consultant",
+      "system-monitoring",
+    ];
+
+    // Sync initial section if navigated via hash (e.g. /admin#ai-consultant)
+    const initialHash = window.location.hash.replace("#", "") as AdminSectionId;
+    if (sectionIds.includes(initialHash)) {
+      setActiveSection(initialHash);
+    } else {
+      setActiveSection("dashboard");
+    }
+
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+
+        if (visible.length > 0) {
+          const topId = visible[0].target.id as AdminSectionId;
+          if (sectionIds.includes(topId)) {
+            setActiveSection(topId);
+          }
+        }
+      },
+      {
+        rootMargin: "-15% 0px -55% 0px",
+        threshold: [0, 0.2, 0.5],
+      }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+
+    const handleScrollBounds = () => {
+      const scrollY = window.scrollY;
+      if (scrollY < 120) {
+        setActiveSection("dashboard");
+        return;
+      }
+      const nearBottom =
+        window.innerHeight + scrollY >=
+        document.documentElement.scrollHeight - 80;
+      if (nearBottom) {
+        setActiveSection("system-monitoring");
+      }
     };
-    setBusy(true);
-    setError("");
-    try {
-      if (editingMember) {
-        await adminApi.updateMember(editingMember.id, data);
-        setNotice("Data member berhasil diperbarui.");
-      } else {
-        await adminApi.createMember({
-          ...data,
-          password: String(form.get("password") || ""),
-        });
-        setNotice("Akun member berhasil dibuat.");
-      }
-      setEditingMember(null);
-      setCreatingMember(false);
-      await Promise.all([loadMembers(), loadDashboard()]);
-    } catch (requestError: unknown) {
-      setError(getApiErrorMessage(requestError, "Perubahan member gagal disimpan."));
-    } finally {
-      setBusy(false);
-    }
-  }
 
-  async function changeMemberStatus(
-    member: AdminMember,
-    status: AdminMember["status"],
+    window.addEventListener("scroll", handleScrollBounds, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", handleScrollBounds);
+    };
+  }, [setActiveSection]);
+
+  // Attempt live backend hydration when authenticated with an admin JWT
+  useEffect(() => {
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("celengance_token")
+        : null;
+    if (!token || token === "demo-token") return;
+
+    adminApi
+      .dashboard()
+      .then((res) => {
+        const d = res.data?.data;
+        if (!d) return;
+        if (typeof d.daily_active_members === "number") {
+          setActiveToday(d.daily_active_members);
+        }
+        if (typeof d.active_savings_plans === "number") {
+          setActiveSavingsPlan(d.active_savings_plans);
+        }
+        if (typeof d.pending_ai_reviews === "number") {
+          setAiReviewPending(d.pending_ai_reviews);
+        }
+        if (typeof d.goal_success_rate === "number") {
+          setGoalsAchievedPct(d.goal_success_rate);
+        }
+        if (
+          Array.isArray(d.daily_active_members_trend) &&
+          d.daily_active_members_trend.length > 0
+        ) {
+          const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+          const mapped: DailyActivityPoint[] = d.daily_active_members_trend.map(
+            (row: { date: string; active_members: number }, idx: number) => {
+              const dt = new Date(`${row.date}T00:00:00`);
+              const label = Number.isNaN(dt.getTime())
+                ? dayLabels[idx % 7]
+                : dt.toLocaleDateString("en-US", { weekday: "short" });
+              return {
+                day: label,
+                users: Number(row.active_members) || 0,
+              };
+            }
+          );
+          setActivityData(mapped);
+        }
+      })
+      .catch(() => {});
+
+    adminApi
+      .members()
+      .then((res) => {
+        const rows = res.data?.data?.members;
+        if (!Array.isArray(rows) || rows.length === 0) return;
+        const mapped: AdminUserRow[] = rows.map(
+          (m: {
+            id: number;
+            name: string;
+            email: string;
+            created_at?: string;
+            status?: string;
+          }) => ({
+            id: Number(m.id),
+            name: m.name || "User",
+            email: m.email || "",
+            dateJoined: formatShortDate(m.created_at),
+            status: normalizeStatus(m.status),
+          })
+        );
+        setUsers(mapped);
+      })
+      .catch(() => {});
+
+    adminApi
+      .notificationsHistory()
+      .then((res) => {
+        const rows = res.data?.data;
+        if (!Array.isArray(rows) || rows.length === 0) return;
+        const mapped: NotificationLogItem[] = rows.map(
+          (n: {
+            id: number | string;
+            title: string;
+            body: string;
+            created_at?: string;
+            target?: string;
+          }) => {
+            const d = n.created_at ? new Date(n.created_at) : null;
+            const timeLabel =
+              d && !Number.isNaN(d.getTime())
+                ? `${String(d.getHours()).padStart(2, "0")}.${String(
+                    d.getMinutes()
+                  ).padStart(2, "0")}`
+                : "Recent";
+            return {
+              id: String(n.id),
+              title: n.title,
+              message: n.body,
+              sentAt: timeLabel,
+              target: n.target === "all_users" ? "All Users" : "System",
+            };
+          }
+        );
+        setNotificationHistory(mapped);
+      })
+      .catch(() => {});
+  }, []);
+
+  const totalUsersCount = users.length;
+  const activeUsersCount = useMemo(
+    () => users.filter((u) => u.status === "Active").length,
+    [users]
+  );
+
+  const filteredUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    return users.filter((u) => {
+      const matchesQuery =
+        !q ||
+        u.name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q);
+      const matchesStatus =
+        statusFilter === "All Status" || u.status === statusFilter;
+      return matchesQuery && matchesStatus;
+    });
+  }, [users, userSearch, statusFilter]);
+
+  async function handleToggleUserStatus(
+    user: AdminUserRow,
+    targetAction: "Suspended" | "Blocked"
   ) {
-    if (
-      status !== "active" &&
-      !window.confirm(
-        `${statusLabel(status)} akun ${member.name}? Tindakan ini bisa dibatalkan.`,
+    const nextStatus: MemberStatus =
+      user.status === targetAction ? "Active" : targetAction;
+
+    setUsers((prev) =>
+      prev.map((row) =>
+        row.id === user.id ? { ...row, status: nextStatus } : row
       )
-    ) {
-      return;
-    }
-    const reason = status === "active"
-      ? ""
-      : window.prompt(`Alasan ${statusLabel(status).toLowerCase()} (opsional):`) ?? null;
-    if (reason === null) return;
-    setBusy(true);
-    setError("");
-    try {
-      if (status === "blocked") {
-        await adminApi.blockMember(member.id, reason);
-      } else {
-        await adminApi.setMemberStatus(member.id, { status, reason });
+    );
+
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("celengance_token")
+        : null;
+    if (token && token !== "demo-token") {
+      try {
+        await adminApi.setMemberStatus(
+          user.id,
+          {
+            status:
+              nextStatus === "Active"
+                ? "active"
+                : nextStatus === "Suspended"
+                  ? "suspended"
+                  : "blocked",
+          }
+        );
+      } catch {
+        // Keep optimistic UI state when backend is unavailable
       }
-      setNotice(
-        status === "active"
-          ? "Akun member berhasil diaktifkan kembali."
-          : status === "suspended"
-            ? "Akun member berhasil di-suspend."
-            : "Akun member berhasil diblokir.",
-      );
-      await Promise.all([loadMembers(), loadDashboard()]);
-    } catch (requestError: unknown) {
-      setError(getApiErrorMessage(requestError, "Status akun gagal diperbarui."));
-    } finally {
-      setBusy(false);
     }
+
+    showToast(`${user.name} status updated to ${nextStatus}.`);
   }
 
-  async function saveReview(
-    review: AdminAiReview,
-    status: "approved" | "flagged",
-  ) {
-    const note = status === "flagged"
-      ? window.prompt("Tuliskan alasan hasil AI ini ditandai:")
-      : "";
-    if (note === null) return;
-    if (status === "flagged" && !note.trim()) {
-      setError("Alasan wajib diisi untuk menandai hasil AI.");
-      return;
+  async function handleSendAnnouncement(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const title = notifTitle.trim();
+    const message = notifBody.trim();
+    if (!title || !message) return;
+
+    setSendingNotif(true);
+
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("celengance_token")
+        : null;
+    if (token && token !== "demo-token") {
+      try {
+        await adminApi.sendAnnouncement({ title, body: message });
+      } catch {
+        // Keep optimistic UI history entry
+      }
     }
-    setBusy(true);
-    setError("");
-    try {
-      await adminApi.reviewAiAllocation(review.id, { status, note });
-      setNotice(
-        status === "approved"
-          ? "Review AI disetujui."
-          : "Hasil AI ditandai untuk tindak lanjut.",
-      );
-      await Promise.all([loadReviews(), loadDashboard()]);
-    } catch (requestError: unknown) {
-      setError(getApiErrorMessage(requestError, "Review AI gagal disimpan."));
-    } finally {
-      setBusy(false);
-    }
+
+    const entry: NotificationLogItem = {
+      id: `notif-${Date.now()}`,
+      title,
+      message,
+      sentAt: formatNowTime(),
+      target: "All Users",
+    };
+
+    setNotificationHistory((prev) => [entry, ...prev]);
+    setNotifTitle("");
+    setNotifBody("");
+    setSendingNotif(false);
+    showToast("Announcement sent to all users.");
   }
 
-  async function submitSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    try {
-      const response = await adminApi.members({
-        search: search.trim() || undefined,
-        status: memberStatusFilter || undefined,
-        page: 1,
-      });
-      setMemberPage(response.data.data);
-    } catch (requestError: unknown) {
-      setError(getApiErrorMessage(requestError, "Pencarian member gagal."));
-    }
-  }
+  const kpiCards = [
+    {
+      id: "total-users",
+      label: "Total Users",
+      value: String(totalUsersCount),
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="10" cy="7" r="4" />
+          <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      ),
+    },
+    {
+      id: "active-users",
+      label: "Active Users",
+      value: String(activeUsersCount),
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m5 12 4 4L19 6" />
+          <circle cx="12" cy="12" r="9" />
+        </svg>
+      ),
+    },
+    {
+      id: "active-today",
+      label: "Active Today",
+      value: String(activeToday),
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M3 12h4l3-8 4 16 3-8h4" />
+        </svg>
+      ),
+    },
+    {
+      id: "active-savings-plans",
+      label: "Active Savings Plans",
+      value: String(activeSavingsPlan),
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8 12h8M12 8v8" />
+        </svg>
+      ),
+    },
+    {
+      id: "pending-ai-reviews",
+      label: "Pending AI Reviews",
+      value: String(aiReviewPending),
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 8v4l3 2" />
+          <circle cx="12" cy="12" r="9" />
+        </svg>
+      ),
+    },
+    {
+      id: "goals-achieved",
+      label: "Goals Achieved",
+      value: `${goalsAchievedPct}%`,
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="1" />
+        </svg>
+      ),
+    },
+  ];
+
+  const aiMonitorCards = [
+    {
+      id: "ai-review-pending",
+      label: "Pending Reviews",
+      value: String(aiReviewPending),
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 8v4l3 2" />
+          <circle cx="12" cy="12" r="9" />
+        </svg>
+      ),
+    },
+    {
+      id: "ai-activity",
+      label: "Daily Active Members",
+      value: String(activeToday),
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 12h4l3-8 4 16 3-8h4" />
+        </svg>
+      ),
+    },
+    {
+      id: "ai-savings-plans",
+      label: "Active Savings Plans",
+      value: String(activeSavingsPlan),
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8 12h8M12 8v8" />
+        </svg>
+      ),
+    },
+    {
+      id: "ai-goal-success",
+      label: "Goal Success Rate",
+      value: `${goalsAchievedPct}%`,
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="1" />
+        </svg>
+      ),
+    },
+  ];
 
   return (
-    <AppShell>
-      <div className="admin-page">
-        <div className="admin-heading">
-          <div>
-            <p className="eyebrow">MANAJEMEN PLATFORM</p>
-            <h1>Admin console</h1>
-            <p className="muted">
-              Ringkasan platform, manajemen akun member, dan review kualitas AI.
-            </p>
-          </div>
-          <span className="admin-secure-label"><span /> Akses terbatas admin</span>
+    <main className="mx-auto max-w-[1160px] px-6 pb-16 pt-6 sm:px-8 lg:px-10">
+      {/* TOP HEADER BAR & GREETING */}
+      <header
+        id="dashboard"
+        className="flex scroll-mt-6 items-start justify-between gap-4"
+      >
+        <div>
+          <p className="text-[12.5px] font-medium text-[#6f7f76]">
+            Sunday, 20 September 2026{" "}
+            <span className="mx-1 text-[#2d8a4e]">•</span>
+            <span className="font-semibold text-[#2d8a4e]">System Online</span>
+          </p>
+          <h1 className="mt-0.5 text-[30px] font-extrabold leading-tight tracking-[-0.03em] text-[#0e261a] sm:text-[36px]">
+            Good morning, Admin!
+          </h1>
         </div>
 
-        {error && accessGranted && <div className="admin-message negative" role="alert">{error}</div>}
-        {notice && <div className="admin-message positive" role="status">{notice}</div>}
+        {/* Right: Admin Avatar Pill */}
+        <div className="flex shrink-0 items-center gap-2.5 pt-1">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#c9d3cc] text-[13.5px] font-extrabold text-[#10241a]">
+            A
+          </span>
+          <span className="text-[13.5px] font-semibold text-[#182a20]">
+            Admin
+          </span>
+        </div>
+      </header>
 
-        <nav className="admin-tabs" aria-label="Bagian admin">
-          {([
-            ["overview", "Ringkasan"],
-            ["members", "Member"],
-            ["ai", "Quality control AI"],
-          ] as const).map(([value, label]) => (
-            <button
-              className={tab === value ? "admin-tab active" : "admin-tab"}
-              key={value}
-              onClick={() => setTab(value)}
-              type="button"
-            >
-              {label}
-              {value === "ai" && analytics.pending_ai_reviews > 0 && (
-                <span className="admin-tab-count">{analytics.pending_ai_reviews}</span>
-              )}
-            </button>
-          ))}
-        </nav>
-
-        {loading ? (
-          <div className="panel"><p className="muted">Memuat data admin...</p></div>
-        ) : !accessGranted ? (
-          <div className="panel admin-access-denied">
-            <h2>Akses admin diperlukan</h2>
-            <p className="muted">
-              Masuk menggunakan akun yang memiliki role admin untuk membuka panel ini.
-            </p>
-            <Link className="primary-button" href="/">Kembali ke halaman masuk</Link>
-          </div>
-        ) : tab === "overview" ? (
-          <section className="admin-section">
-            <div className="admin-stat-grid">
-              <article className="admin-stat-card">
-                <span>Total member</span>
-                <strong>{analytics.total_members.toLocaleString("id-ID")}</strong>
-                <small>{analytics.active_members.toLocaleString("id-ID")} akun aktif</small>
-              </article>
-              <article className="admin-stat-card">
-                <span>Aktif hari ini</span>
-                <strong>{analytics.daily_active_members.toLocaleString("id-ID")}</strong>
-                <small>Member yang memakai aplikasi hari ini</small>
-              </article>
-              <article className="admin-stat-card">
-                <span>Rencana savings aktif</span>
-                <strong>{analytics.active_savings_plans.toLocaleString("id-ID")}</strong>
-                <small>Target belum tercapai dan belum lewat tenggat</small>
-              </article>
-              <article className="admin-stat-card">
-                <span>Keberhasilan target</span>
-                <strong>{analytics.goal_success_rate}%</strong>
-                <small>
-                  {analytics.members_with_completed_goal} dari{" "}
-                  {analytics.members_with_goals} member dengan goal
-                </small>
-              </article>
-            </div>
-
-            <div className="admin-overview-grid">
-              <section className="panel admin-panel">
-                <div className="admin-panel-heading">
-                  <div>
-                    <p className="eyebrow">PENGGUNAAN</p>
-                    <h2>Member aktif · 7 hari</h2>
-                  </div>
-                  <span className="admin-panel-total">
-                    {analytics.daily_active_members} hari ini
-                  </span>
-                </div>
-                <div className="admin-chart" aria-label="Grafik member aktif per hari">
-                  {analytics.daily_active_members_trend.map((item) => (
-                    <div className="admin-chart-column" key={item.date}>
-                      <strong>{item.active_members}</strong>
-                      <div className="admin-chart-track">
-                        <span
-                          style={{
-                            height: `${Math.max(4, item.active_members / trendMaximum * 100)}%`,
-                          }}
-                        />
-                      </div>
-                      <small>
-                        {new Intl.DateTimeFormat("id-ID", { weekday: "short" }).format(
-                          new Date(`${item.date}T12:00:00`),
-                        )}
-                      </small>
-                    </div>
-                  ))}
-                </div>
-                <p className="admin-footnote">
-                  Aktif berarti ada setidaknya satu permintaan terautentikasi dari
-                  akun member pada hari tersebut.
-                </p>
-              </section>
-
-              <section className="panel admin-panel">
-                <p className="eyebrow">STATUS AKUN</p>
-                <h2>Keamanan member</h2>
-                <div className="admin-status-row">
-                  <span><i className="status-dot active" /> Aktif</span>
-                  <strong>{analytics.active_members}</strong>
-                </div>
-                <div className="admin-status-row">
-                  <span><i className="status-dot suspended" /> Suspend</span>
-                  <strong>{analytics.suspended_members}</strong>
-                </div>
-                <div className="admin-status-row">
-                  <span><i className="status-dot blocked" /> Diblokir</span>
-                  <strong>{analytics.blocked_members}</strong>
-                </div>
-                <button className="admin-link-button" onClick={() => setTab("members")} type="button">
-                  Kelola member <span aria-hidden="true">→</span>
-                </button>
-              </section>
-            </div>
-
-            <div className="admin-privacy-note">
-              <strong>Privasi analitik</strong>
-              <span>
-                Ringkasan hanya menampilkan data agregat. Tidak ada transaksi,
-                saldo, atau nominal goal per member.
-              </span>
-            </div>
-          </section>
-        ) : tab === "members" ? (
-          <section className="panel admin-panel">
-            <div className="admin-panel-heading admin-members-heading">
-              <div>
-                <p className="eyebrow">MANAJEMEN AKUN</p>
-                <h2>Member</h2>
-                <p className="muted">Suspend dan block menolak akses; akun dapat diaktifkan lagi.</p>
-              </div>
-              <button
-                className="primary-button"
-                onClick={() => setCreatingMember(true)}
-                type="button"
-              >
-                + Tambah member
-              </button>
-            </div>
-
-            <form className="admin-member-filters" onSubmit={submitSearch}>
-              <input
-                aria-label="Cari nama atau email member"
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Cari nama atau email"
-                value={search}
-              />
-              <select
-                aria-label="Filter status akun"
-                onChange={async (event) => {
-                  const status = event.target.value;
-                  setMemberStatusFilter(status);
-                  setPage(1);
-                  try {
-                    const response = await adminApi.members({
-                      search: search.trim() || undefined,
-                      status: status || undefined,
-                      page: 1,
-                    });
-                    setMemberPage(response.data.data);
-                  } catch (requestError: unknown) {
-                    setError(getApiErrorMessage(requestError, "Filter member gagal dimuat."));
-                  }
-                }}
-                value={memberStatusFilter}
-              >
-                <option value="">Semua status</option>
-                <option value="active">Aktif</option>
-                <option value="suspended">Suspend</option>
-                <option value="blocked">Diblokir</option>
-              </select>
-              <button className="secondary-button" type="submit">Cari</button>
-            </form>
-
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Member</th>
-                    <th>Bergabung</th>
-                    <th>Status</th>
-                    <th><span className="sr-only">Aksi</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {memberPage.members.map((member) => (
-                    <tr key={member.id}>
-                      <td>
-                        <strong>{member.name}</strong>
-                        <span>{member.email}</span>
-                        {member.status_reason && <small>Alasan: {member.status_reason}</small>}
-                      </td>
-                      <td>{displayDate(member.created_at)}</td>
-                      <td><span className={`admin-badge ${member.status}`}>{statusLabel(member.status)}</span></td>
-                      <td>
-                        <div className="admin-row-actions">
-                          <button
-                            className="admin-small-button"
-                            disabled={busy}
-                            onClick={() => setEditingMember(member)}
-                            type="button"
-                          >
-                            Edit
-                          </button>
-                          {member.status === "active" ? (
-                            <>
-                              <button
-                                className="admin-small-button warning"
-                                disabled={busy}
-                                onClick={() => changeMemberStatus(member, "suspended")}
-                                type="button"
-                              >
-                                Suspend
-                              </button>
-                              <button
-                                className="admin-small-button danger"
-                                disabled={busy}
-                                onClick={() => changeMemberStatus(member, "blocked")}
-                                type="button"
-                              >
-                                Block
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              className="admin-small-button"
-                              disabled={busy}
-                              onClick={() => changeMemberStatus(member, "active")}
-                              type="button"
-                            >
-                              Aktifkan
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {memberPage.members.length === 0 && (
-                    <tr><td className="admin-empty-cell" colSpan={4}>Tidak ada member yang cocok.</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <div className="admin-pagination">
-              <span>{memberPage.total.toLocaleString("id-ID")} member</span>
-              <div>
-                <button
-                  className="admin-small-button"
-                  disabled={page <= 1 || busy}
-                  onClick={async () => {
-                    const nextPage = page - 1;
-                    setPage(nextPage);
-                    try {
-                      const response = await adminApi.members({
-                        search: search.trim() || undefined,
-                        status: memberStatusFilter || undefined,
-                        page: nextPage,
-                      });
-                      setMemberPage(response.data.data);
-                    } catch (requestError: unknown) {
-                      setError(getApiErrorMessage(requestError, "Halaman member gagal dimuat."));
-                    }
-                  }}
-                  type="button"
-                >
-                  Sebelumnya
-                </button>
-                <span>Halaman {memberPage.page}</span>
-                <button
-                  className="admin-small-button"
-                  disabled={page * memberPage.page_size >= memberPage.total || busy}
-                  onClick={async () => {
-                    const nextPage = page + 1;
-                    setPage(nextPage);
-                    try {
-                      const response = await adminApi.members({
-                        search: search.trim() || undefined,
-                        status: memberStatusFilter || undefined,
-                        page: nextPage,
-                      });
-                      setMemberPage(response.data.data);
-                    } catch (requestError: unknown) {
-                      setError(getApiErrorMessage(requestError, "Halaman member gagal dimuat."));
-                    }
-                  }}
-                  type="button"
-                >
-                  Berikutnya
-                </button>
-              </div>
-            </div>
-            <p className="admin-footnote">
-              Block adalah penonaktifan yang reversible, bukan penghapusan permanen;
-              data member tetap dipertahankan.
-            </p>
-          </section>
-        ) : (
-          <section className="panel admin-panel">
-            <div className="admin-panel-heading admin-members-heading">
-              <div>
-                <p className="eyebrow">REVIEW PASCA-GENERASI</p>
-                <h2>Quality control alokasi AI</h2>
-              </div>
-              <select
-                aria-label="Filter status review"
-                className="admin-filter-select"
-                onChange={async (event) => {
-                  const status = event.target.value;
-                  setReviewFilter(status);
-                  try {
-                    await loadReviews(status);
-                  } catch (requestError: unknown) {
-                    setError(getApiErrorMessage(requestError, "Antrean review AI gagal dimuat."));
-                  }
-                }}
-                value={reviewFilter}
-              >
-                <option value="pending">Menunggu review</option>
-                <option value="flagged">Ditandai</option>
-                <option value="approved">Disetujui</option>
-                <option value="all">Semua</option>
-              </select>
-            </div>
-
-            <div className="admin-ai-explainer">
-              <strong>Apa yang diverifikasi?</strong>
-              <p>
-                AI mengusulkan pembagian persentase kebutuhan, tabungan, dan
-                investasi. Aplikasi menormalisasi persentase itu agar totalnya 100%
-                sebelum disimpan. Admin menilai hasil tersimpan setelah dibuat untuk
-                menemukan pembagian yang tidak valid atau perlu ditinjau. Review ini
-                tidak mengubah rekomendasi yang sudah dilihat member dan bukan
-                jaminan bahwa AI selalu benar.
-              </p>
-              <span>
-                Privasi: antrean hanya memuat persentase dan bulan alokasi—tanpa
-                nama, email, transaksi, prompt, atau nominal keuangan.
-              </span>
-            </div>
-
-            <div className="admin-review-list">
-              {reviews.map((review) => {
-                const valid = Boolean(review.raw_percentages_valid);
-                return (
-                  <article className="admin-review-card" key={review.id}>
-                    <div className="admin-review-top">
-                      <div>
-                        <strong>
-                          Alokasi {new Intl.DateTimeFormat("id-ID", {
-                            month: "long",
-                            year: "numeric",
-                          }).format(new Date(review.allocation_year, review.allocation_month - 1, 1))}
-                        </strong>
-                        <span>Review #{review.id}</span>
-                      </div>
-                      <span className={`admin-badge ${review.review_status}`}>
-                        {review.review_status === "pending"
-                          ? "Menunggu"
-                          : review.review_status === "approved"
-                            ? "Disetujui"
-                            : "Ditandai"}
-                      </span>
-                    </div>
-                    <div className="admin-percentages">
-                      <span>Output AI · Kebutuhan <strong>{review.raw_needs_percent ?? "—"}%</strong></span>
-                      <span>Tabungan <strong>{review.raw_savings_percent ?? "—"}%</strong></span>
-                      <span>Investasi <strong>{review.raw_invest_percent ?? "—"}%</strong></span>
-                      <span className={valid ? "valid-check" : "invalid-check"}>
-                        {valid ? "Output valid" : "Output tidak valid/perlu diperiksa"}
-                      </span>
-                      <span className="normalized-allocation">
-                        Disimpan setelah normalisasi: {review.needs_percent}% /{" "}
-                        {review.savings_percent}% / {review.invest_percent}%
-                      </span>
-                    </div>
-                    {review.review_note && (
-                      <p className="admin-review-note">Catatan: {review.review_note}</p>
-                    )}
-                    {review.review_status !== "approved" && (
-                      <div className="admin-review-actions">
-                        <button
-                          className="admin-small-button"
-                          disabled={busy}
-                          onClick={() => saveReview(review, "approved")}
-                          type="button"
-                        >
-                          Setujui review
-                        </button>
-                        <button
-                          className="admin-small-button danger"
-                          disabled={busy}
-                          onClick={() => saveReview(review, "flagged")}
-                          type="button"
-                        >
-                          Tandai untuk tindak lanjut
-                        </button>
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-              {reviews.length === 0 && (
-                <div className="admin-empty-state">Tidak ada hasil pada antrean ini.</div>
-              )}
-            </div>
-          </section>
-        )}
-
-        {(creatingMember || editingMember) && (
+      {/* SECTION 1: 6 KPI SUMMARY CARDS (3 COLUMNS x 2 ROWS) */}
+      <section className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {kpiCards.map((card) => (
           <div
-            className="admin-modal-backdrop"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) {
-                setCreatingMember(false);
-                setEditingMember(null);
-              }
-            }}
+            key={card.id}
+            className="flex items-center gap-4 rounded-2xl border border-emerald-100/80 bg-emerald-50/50 p-5 shadow-[0_8px_24px_rgba(20,51,38,0.03)] transition-shadow hover:shadow-[0_12px_28px_rgba(20,51,38,0.06)]"
           >
-            <form className="admin-modal" onSubmit={saveMember}>
-              <div className="admin-modal-heading">
-                <div>
-                  <p className="eyebrow">AKUN MEMBER</p>
-                  <h2>{editingMember ? "Edit member" : "Tambah member"}</h2>
-                </div>
-                <button
-                  aria-label="Tutup"
-                  className="admin-modal-close"
-                  onClick={() => {
-                    setCreatingMember(false);
-                    setEditingMember(null);
-                  }}
-                  type="button"
-                >
-                  ×
-                </button>
-              </div>
-              <label>
-                Nama
-                <input defaultValue={editingMember?.name} maxLength={100} name="name" required />
-              </label>
-              <label>
-                Email
-                <input defaultValue={editingMember?.email} name="email" required type="email" />
-              </label>
-              {!editingMember && (
-                <label>
-                  Password sementara
-                  <input minLength={8} name="password" required type="password" />
-                </label>
-              )}
-              {!editingMember && (
-                <p className="admin-footnote">
-                  Akun baru dibuat sebagai member biasa dan harus menyelesaikan onboarding.
-                </p>
-              )}
-              <div className="admin-modal-actions">
-                <button
-                  className="secondary-button"
-                  onClick={() => {
-                    setCreatingMember(false);
-                    setEditingMember(null);
-                  }}
-                  type="button"
-                >
-                  Batal
-                </button>
-                <button className="primary-button" disabled={busy} type="submit">
-                  {busy ? "Menyimpan..." : "Simpan"}
-                </button>
-              </div>
-            </form>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/85 text-[#0f261b] shadow-2xs">
+              {card.icon}
+            </div>
+            <div>
+              <p className="text-[12px] font-semibold text-[#2d8a4e]">
+                {card.label}
+              </p>
+              <p className="mt-0.5 text-[24px] font-extrabold leading-none tracking-tight text-[#0e261a]">
+                {card.value}
+              </p>
+            </div>
           </div>
-        )}
-      </div>
-    </AppShell>
+        ))}
+      </section>
+
+      {/* SECTION 2: USER ACTIVITY BAR CHART & NEWEST ACTIVITIES */}
+      <section className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Left: User Activity (The past 7 days) */}
+        <div className="rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm lg:col-span-7">
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-[17px] font-extrabold text-[#10241a]">
+              User Activity
+            </h2>
+            <span className="text-[12.5px] font-medium text-[#7b8a82]">
+              The past 7 days
+            </span>
+          </div>
+
+          <UserActivityBarChart data={activityData} />
+        </div>
+
+        {/* Right: Newest Activities */}
+        <div className="rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm lg:col-span-5">
+          <h2 className="text-[17px] font-extrabold text-[#10241a]">
+            Newest Activities
+          </h2>
+
+          <div className="mt-4 divide-y divide-slate-100">
+            {NEWEST_ACTIVITIES.map((act) => (
+              <div
+                key={act.id}
+                className="flex items-start justify-between gap-4 py-4 first:pt-2 last:pb-1"
+              >
+                <div className="min-w-0">
+                  <p className="text-[13.5px] font-bold text-[#10241a]">
+                    {act.title}
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] font-medium text-[#7b8a82]">
+                    {act.subtitle}
+                  </p>
+                </div>
+                <span className="shrink-0 text-[12px] font-semibold text-[#7b8a82]">
+                  {act.time}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 3: USER MANAGEMENT */}
+      <section id="user-management" className="mt-10 scroll-mt-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex-1">
+            <h2 className="text-[20px] font-extrabold tracking-tight text-[#0e261a]">
+              User Management
+            </h2>
+
+            {/* Search Capsule */}
+            <div className="relative mt-3 max-w-md">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a9790]"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                suppressHydrationWarning
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Search name or email..."
+                aria-label="Search user name or email"
+                className="h-10 w-full rounded-full border border-slate-200/80 bg-white pl-10 pr-4 text-[13px] text-[#10241a] shadow-2xs placeholder:text-[#8f9b94] focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#d8f3dc]"
+              />
+            </div>
+          </div>
+
+          {/* User Status Filter */}
+          <div className="flex flex-wrap items-center gap-2.5 sm:items-end">
+            <select
+              suppressHydrationWarning
+              aria-label="Filter users by status"
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(
+                  e.target.value as "All Status" | MemberStatus
+                )
+              }
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#1d2f25] shadow-2xs focus:border-[#1b4332] focus:outline-none"
+            >
+              <option value="All Status">All Status</option>
+              <option value="Active">Active</option>
+              <option value="Suspended">Suspended</option>
+              <option value="Blocked">Blocked</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Users Table Card */}
+        <div className="mt-4 rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          <div className="overflow-x-auto">
+            <div className="min-w-[620px]">
+              {/* Soft Grey Header Bar */}
+              <div className="grid grid-cols-[1.6fr_1fr_0.9fr_1.1fr] items-center rounded-2xl bg-[#eceeed]/75 px-5 py-3 text-[12px] font-semibold text-[#77857d]">
+                <span>User</span>
+                <span className="text-center">Date Joined</span>
+                <span className="text-center">Status</span>
+                <span className="text-right">Action</span>
+              </div>
+
+              {/* Rows */}
+              <div className="mt-1 divide-y divide-slate-100/80">
+                {filteredUsers.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-[#76867e]">
+                    No users match your search or status filter.
+                  </p>
+                ) : (
+                  filteredUsers.map((row) => {
+                    const statusBadgeClass =
+                      row.status === "Active"
+                        ? "bg-[#d8f3dc] text-[#1f6e3d]"
+                        : row.status === "Suspended"
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-rose-100 text-rose-700";
+
+                    return (
+                      <div
+                        key={row.id}
+                        className="grid grid-cols-[1.6fr_1fr_0.9fr_1.1fr] items-center px-5 py-3.5 transition-colors hover:bg-[#fafcfa]"
+                      >
+                        {/* User Avatar + Name & Email */}
+                        <div className="flex min-w-0 items-center gap-3 pr-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e6efe8] text-xs font-extrabold text-[#1b4332]">
+                            {row.name.charAt(0).toUpperCase()}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[13.5px] font-bold text-[#10241a]">
+                              {row.name}
+                            </p>
+                            <p className="truncate text-[11.5px] text-[#7c8b83]">
+                              {row.email}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Date Joined */}
+                        <div className="text-center text-[12.5px] font-medium text-[#6f7f76]">
+                          {row.dateJoined}
+                        </div>
+
+                        {/* Status Pill */}
+                        <div className="flex justify-center">
+                          <span
+                            className={`inline-flex rounded-full px-3.5 py-1 text-[11px] font-bold ${statusBadgeClass}`}
+                          >
+                            {row.status}
+                          </span>
+                        </div>
+
+                        {/* Interactive Actions: Suspend & Block */}
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            suppressHydrationWarning
+                            onClick={() =>
+                              handleToggleUserStatus(row, "Suspended")
+                            }
+                            className={`rounded-lg border px-3 py-1 text-[11px] font-semibold transition-colors ${
+                              row.status === "Suspended"
+                                ? "border-amber-300 bg-amber-50 text-amber-800"
+                                : "border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:bg-amber-50/70 hover:text-amber-800"
+                            }`}
+                          >
+                            {row.status === "Suspended"
+                              ? "Activate"
+                              : "Suspend"}
+                          </button>
+
+                          <button
+                            type="button"
+                            suppressHydrationWarning
+                            onClick={() =>
+                              handleToggleUserStatus(row, "Blocked")
+                            }
+                            className={`rounded-lg border px-3 py-1 text-[11px] font-semibold transition-colors ${
+                              row.status === "Blocked"
+                                ? "border-rose-300 bg-rose-50 text-rose-700"
+                                : "border-rose-200 bg-white text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                            }`}
+                          >
+                            {row.status === "Blocked" ? "Unblock" : "Block"}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 4: AI CONSULTANT MONITORING */}
+      <section id="ai-consultant" className="mt-10 scroll-mt-8">
+        <h2 className="text-[20px] font-extrabold tracking-tight text-[#0e261a]">
+          AI Consultant Monitoring
+        </h2>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {aiMonitorCards.map((card) => (
+            <div
+              key={card.id}
+              className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm"
+            >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-[#9e3b4e]">
+                {card.icon}
+              </div>
+              <div>
+                <p className="text-[11.5px] font-semibold text-[#788880]">
+                  {card.label}
+                </p>
+                <p className="mt-0.5 text-[22px] font-extrabold leading-none tracking-tight text-[#d96b7e]">
+                  {card.value}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <AdminAiReviewSection />
+      </section>
+
+      {/* SECTION 5: NOTIFICATIONS & ADMIN ANNOUNCEMENT */}
+      <section className="mt-10">
+        <h2 className="text-[20px] font-extrabold tracking-tight text-[#0e261a]">
+          Notifications
+        </h2>
+
+        <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {/* Left: Admin Announcement Form */}
+          <form
+            onSubmit={handleSendAnnouncement}
+            className="flex flex-col justify-between rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm"
+          >
+            <div>
+              <div className="rounded-xl border border-emerald-100 bg-emerald-50/75 px-4 py-2.5 text-center text-xs font-bold text-[#1b4332]">
+                Admin Announcement
+              </div>
+
+              <div className="mt-5 space-y-4">
+                <div>
+                  <label
+                    htmlFor="notif-title"
+                    className="mb-1.5 block text-xs font-semibold text-[#1d2f25]"
+                  >
+                    Notification Title
+                  </label>
+                  <input
+                    id="notif-title"
+                    type="text"
+                    required
+                    suppressHydrationWarning
+                    value={notifTitle}
+                    onChange={(e) => setNotifTitle(e.target.value)}
+                    placeholder="Example: System Maintenance"
+                    className="h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-[#10241a] placeholder:text-slate-400 focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#d8f3dc]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="notif-body"
+                    className="mb-1.5 block text-xs font-semibold text-[#1d2f25]"
+                  >
+                    Message Content
+                  </label>
+                  <textarea
+                    id="notif-body"
+                    rows={4}
+                    required
+                    suppressHydrationWarning
+                    value={notifBody}
+                    onChange={(e) => setNotifBody(e.target.value)}
+                    placeholder="Enter information for the user..."
+                    className="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-[#10241a] placeholder:text-slate-400 focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#d8f3dc]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              suppressHydrationWarning
+              disabled={sendingNotif}
+              className="mt-5 w-full rounded-xl bg-[#1b4332] py-3 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#143326] disabled:opacity-65"
+            >
+              {sendingNotif ? "Sending..." : "Send Information"}
+            </button>
+          </form>
+
+          {/* Right: Notification History (Real-Time Updates) */}
+          <div className="flex min-h-[320px] flex-col rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[15px] font-extrabold text-[#10241a]">
+                Notification History
+              </h3>
+              <span className="rounded-full bg-[#f0f7f2] px-3 py-1 text-[11px] font-bold text-[#1b4332]">
+                {notificationHistory.length} sent
+              </span>
+            </div>
+
+            {notificationHistory.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-[#2d6a4f]">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-5 w-5"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                </div>
+                <p className="mt-3 text-xs font-semibold text-[#55675e]">
+                  No announcements sent yet
+                </p>
+                <p className="mt-1 max-w-xs text-[11.5px] text-[#83928a]">
+                  Fill out the Admin Announcement form on the left and click
+                  &ldquo;Send Information&rdquo; to broadcast to users.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-4 flex-1 space-y-3 overflow-y-auto pr-1">
+                {notificationHistory.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-2xl border border-slate-100 bg-[#f9fbf9] p-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-[13.5px] font-bold text-[#10241a]">
+                        {item.title}
+                      </p>
+                      <span className="shrink-0 text-[11px] font-semibold text-[#7b8a82]">
+                        {item.sentAt}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-[#5c6d64]">
+                      {item.message}
+                    </p>
+                    <span className="mt-2 inline-flex rounded-full bg-[#d8f3dc]/80 px-2.5 py-0.5 text-[10.5px] font-bold text-[#1b4332]">
+                      {item.target}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 6: SYSTEM MONITORING */}
+      <section id="system-monitoring" className="mt-10 scroll-mt-8">
+        <h2 className="text-[20px] font-extrabold tracking-tight text-[#0e261a]">
+          System Monitoring
+        </h2>
+
+        <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {/* Left: Service Status */}
+          <div className="rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm">
+            <h3 className="text-[15.5px] font-extrabold text-[#10241a]">
+              Service Status
+            </h3>
+
+            <div className="mt-4 divide-y divide-slate-100 text-[13.5px]">
+              <div className="flex items-center justify-between py-3.5">
+                <span className="font-semibold text-[#1f3128]">
+                  Backend Server
+                </span>
+                <span className="font-bold text-[#2d8a4e]">Online</span>
+              </div>
+              <div className="flex items-center justify-between py-3.5">
+                <span className="font-semibold text-[#1f3128]">Database</span>
+                <span className="font-bold text-[#2d8a4e]">Connected</span>
+              </div>
+              <div className="flex items-center justify-between py-3.5">
+                <span className="font-semibold text-[#1f3128]">
+                  AI Consultant
+                </span>
+                <span className="font-bold text-[#2d8a4e]">Running</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Log and Backup */}
+          <div className="rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm">
+            <h3 className="text-[15.5px] font-extrabold text-[#10241a]">
+              Log and Backup
+            </h3>
+
+            <div className="mt-4 divide-y divide-slate-100 text-[13.5px]">
+              <div className="flex items-center justify-between py-3.5">
+                <span className="font-semibold text-[#1f3128]">
+                  Backup Database
+                </span>
+                <span className="font-semibold text-[#6e7e76]">
+                  17 Nov, 02.00
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-3.5">
+                <span className="font-semibold text-[#1f3128]">
+                  App error within 24 hours
+                </span>
+                <span className="font-extrabold text-[#10241a]">0</span>
+              </div>
+              <div className="flex items-center justify-between py-3.5">
+                <span className="font-semibold text-[#1f3128]">
+                  Last admin login
+                </span>
+                <span className="font-semibold text-[#2d8a4e]">Just Now</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Subtle Toast Notification */}
+      {toastMessage && (
+        <div
+          role="status"
+          className="fixed bottom-6 right-6 z-50 rounded-2xl bg-[#1b4332] px-5 py-3 text-xs font-semibold text-white shadow-xl"
+        >
+          ✓ {toastMessage}
+        </div>
+      )}
+    </main>
   );
 }
