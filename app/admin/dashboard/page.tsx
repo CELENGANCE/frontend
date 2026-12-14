@@ -1,7 +1,6 @@
 "use client";
 
 import axios from "axios";
-import Image from "next/image";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -32,15 +31,6 @@ const statusStyle: Record<string, string> = {
   blocked: "bg-rose-100 text-rose-600",
   flagged: "bg-rose-100 text-rose-600",
 };
-
-const NAV_ITEMS = [
-  ["#overview", "Dashboard"],
-  ["#members", "Pengguna"],
-  ["#reviews", "AI Consultant"],
-  ["#notifications", "Notifikasi"],
-  ["#system", "Sistem"],
-  ["#settings", "Pengaturan"],
-];
 
 function Metric({ label, value, accent }: { label: string; value: string | number; accent: string }) {
   return (
@@ -341,31 +331,6 @@ export default function AdminDashboardPage() {
   return (
     <div className="celengance-landing-canvas min-h-screen w-full text-[#10241a]">
       <main className="mx-auto max-w-[1220px] px-5 pb-12 pt-5 sm:px-8 lg:px-10">
-        {/* Navbar: brand, menu, profil, keluar */}
-        <header className="sticky top-3 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[28px] border border-slate-100 bg-white/90 px-4 py-2.5 shadow-[0_8px_24px_rgba(20,51,38,0.06)] backdrop-blur">
-          <span className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-[-0.02em] text-[#11241a]">
-            <Image
-              src="/images/Vector@2x.webp"
-              alt="Celengance"
-              width={32}
-              height={32}
-              priority
-              className="h-8 w-8 object-contain"
-            />
-            Celengance
-          </span>
-          <nav aria-label="Navigasi admin" className="order-last flex w-full gap-1 overflow-x-auto lg:order-none lg:w-auto">
-            {NAV_ITEMS.map(([href, label]) => (
-              <a key={href} href={href} className="shrink-0 rounded-full px-3.5 py-2 text-[12.5px] font-bold text-[#475950] transition-colors hover:bg-[#d8f3dc] hover:text-[#1b4332]">{label}</a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#c9d3cc] text-[13.5px] font-extrabold">{adminName.charAt(0).toUpperCase()}</span>
-            <span className="hidden text-[13px] font-semibold sm:inline">{adminName}</span>
-            <button type="button" onClick={clearSession} className={dangerButton}>Keluar</button>
-          </div>
-        </header>
-
         {error && <p role="alert" className="mt-4 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-[13px] font-semibold text-rose-600">{error}</p>}
         {notice && <p role="status" className="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-[13px] font-semibold text-[#1f6e3d]">{notice}</p>}
 

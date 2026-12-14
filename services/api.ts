@@ -1,7 +1,10 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000",
+  baseURL: (
+    process.env.NEXT_PUBLIC_API_URL ||
+    "https://backend-celengance-production.up.railway.app"
+  ).replace(/\/$/, ""),
   timeout: 5000,
 });
 
@@ -103,6 +106,8 @@ export const auth = {
 
 export const dashboardApi = {
   summary: () => api.get<{ data: DashboardSummary }>("/api/transactions/summary"),
+  updateProfile: (data: { name: string; email: string }) =>
+    api.put<{ success: boolean; message: string }>("/api/users/me", data),
 };
 
 export const goalsApi = {
@@ -142,6 +147,11 @@ export const adminApi = {
     api.get<{ data: AdminNotification[] }>("/api/notifications/history"),
   sendNotification: (title: string, body: string) =>
     api.post<{ data: AdminNotification }>("/api/notifications", { title, body }),
+  // Compatibility aliases used by the main admin overview page.
+  notificationsHistory: () =>
+    api.get<{ data: AdminNotification[] }>("/api/notifications/history"),
+  sendAnnouncement: (data: { title: string; body: string }) =>
+    api.post<{ data: AdminNotification }>("/api/notifications", data),
 };
 
 export const aiApi = {
