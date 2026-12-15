@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
-import Image from "next/image";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { getApiErrorMessage, profileApi } from "@/services/api";
 
 const emptySubscribe = () => () => {};
 
@@ -20,18 +20,18 @@ export default function SettingsPage() {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [requestError, setRequestError] = useState("");
+  const [savedName, setSavedName] = useState("");
+  const [savedEmail, setSavedEmail] = useState("");
 
   // Form State - Profile
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [firstName, setFirstName] = useState("Amril");
-  const [lastName, setLastName] = useState("Kurniawan");
-  const [email, setEmail] = useState("amril@example.com");
-  const [phone, setPhone] = useState("+62 812-3456-7890");
-  const [currency, setCurrency] = useState("IDR - Indonesian Rupiah (Rp)");
-  const [timezone, setTimezone] = useState("Asia/Jakarta (GMT+7)");
-  const [bio, setBio] = useState(
-    "Membangun tabungan cerdas dan masa depan finansial terencana bersama Celengance."
-  );
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone] = useState("");
+  const [currency] = useState("");
+  const [timezone] = useState("");
+  const [bio] = useState("");
 
   // Form State - Financial
   const [savingsTarget, setSavingsTarget] = useState("4.200.000");
@@ -54,23 +54,6 @@ export default function SettingsPage() {
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
 
   // Handlers
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setAvatarPreview(reader.result as string);
-        triggerToast("Foto profil berhasil diperbarui!");
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleRemovePhoto = () => {
-    setAvatarPreview(null);
-    triggerToast("Foto profil telah dihapus.");
-  };
-
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
     setShowToast(true);
@@ -79,30 +62,71 @@ export default function SettingsPage() {
     }, 3500);
   };
 
+  useEffect(() => {
+    if (!localStorage.getItem("celengance_token")) {
+      window.location.replace("/sign-in");
+      return;
+    }
+
+    profileApi
+      .get()
+      .then(({ data }) => {
+        const [first, ...rest] = data.data.name.trim().split(/\s+/);
+        setFirstName(first || "");
+        setLastName(rest.join(" "));
+        setEmail(data.data.email);
+        setSavedName(data.data.name);
+        setSavedEmail(data.data.email);
+      })
+      .catch((error: unknown) => {
+        setRequestError(getApiErrorMessage(error, "Profil gagal dimuat."));
+      });
+  }, []);
+
   const handleReset = () => {
-    setFirstName("Amril");
-    setLastName("Kurniawan");
-    setEmail("amril@example.com");
-    setPhone("+62 812-3456-7890");
-    setCurrency("IDR - Indonesian Rupiah (Rp)");
-    setSavingsTarget("4.200.000");
-    setRiskProfile("Moderate");
-    setProactiveInsights(true);
-    setWeeklyTipsReminder(true);
-    setAutoCategorize(true);
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    triggerToast("Formulir berhasil dikembalikan ke pengaturan awal.");
+    if (activeTab !== "profile") {
+      setRequestError("Pengaturan pada tab ini belum didukung oleh backend.");
+      return;
+    }
+    const [first, ...rest] = savedName.split(/\s+/);
+    setFirstName(first || "");
+    setLastName(rest.join(" "));
+    setEmail(savedEmail);
+    setRequestError("");
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setRequestError("");
+    if (activeTab !== "profile") {
+      setRequestError("Pengaturan pada tab ini belum didukung oleh backend dan belum disimpan.");
+      return;
+    }
+
+    const name = `${firstName.trim()} ${lastName.trim()}`.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!name || !normalizedEmail) {
+      setRequestError("Nama dan email wajib diisi.");
+      return;
+    }
+
     setIsSaving(true);
-    setTimeout(() => {
+    try {
+      await profileApi.update({ name, email: normalizedEmail });
+      setSavedName(name);
+      setSavedEmail(normalizedEmail);
+      const currentUser = JSON.parse(localStorage.getItem("celengance_user") || "{}");
+      localStorage.setItem(
+        "celengance_user",
+        JSON.stringify({ ...currentUser, name, email: normalizedEmail }),
+      );
+      window.dispatchEvent(new Event("celengance-user-updated"));
+      triggerToast("Profil berhasil disimpan.");
+    } catch (error: unknown) {
+      setRequestError(getApiErrorMessage(error, "Perubahan profil gagal disimpan."));
+    } finally {
       setIsSaving(false);
-      triggerToast("Pengaturan profil dan preferensi berhasil disimpan!");
-    }, 450);
+    }
   };
 
   return (
@@ -121,36 +145,6 @@ export default function SettingsPage() {
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-32 -right-24 w-[480px] h-[480px] rounded-full bg-[#ffe5ec]/70 blur-[120px]"
         />
-
-        {/* Floating Top Navbar (Mobile / Tablet Quick Nav) */}
-        <header className="w-full max-w-6xl mx-auto pt-6 px-4 sm:px-8 relative z-20">
-          <nav className="w-full bg-white/90 backdrop-blur-md rounded-full px-6 py-3.5 shadow-sm border border-slate-100 flex items-center justify-between">
-            <Link href="/dashboard" className="flex items-center gap-2.5">
-              <Image
-                src="/images/Vector@2x.webp"
-                alt="Celengance Logo"
-                width={32}
-                height={32}
-                className="h-8 w-8 object-contain"
-              />
-              <span className="text-lg font-bold tracking-tight text-[#0d2b1d]">Celengance</span>
-            </Link>
-
-            <div className="hidden md:flex items-center gap-7 text-xs font-semibold text-slate-600">
-              <Link href="/dashboard" className="hover:text-[#1b4332] transition-colors">Dashboard</Link>
-              <Link href="/goals" className="hover:text-[#1b4332] transition-colors">Goals Target</Link>
-              <Link href="/transactions" className="hover:text-[#1b4332] transition-colors">Transactions</Link>
-              <Link href="/settings" className="text-[#1b4332] font-bold">Settings</Link>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-[#1b4332] text-white flex items-center justify-center text-xs font-bold ring-2 ring-[#d8f3dc]">
-                A
-              </div>
-              <span className="text-xs font-bold text-slate-800 hidden sm:inline">Amril</span>
-            </div>
-          </nav>
-        </header>
 
         {/* Main Settings Card */}
         <main className="w-full max-w-6xl mx-auto p-4 sm:p-8 lg:p-10 relative z-10 flex-1">
@@ -179,6 +173,11 @@ export default function SettingsPage() {
                 <span>{toastMessage}</span>
               </div>
             </div>
+          )}
+          {requestError && (
+            <p className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
+              {requestError}
+            </p>
           )}
 
           {/* White Card Container */}
@@ -216,36 +215,42 @@ export default function SettingsPage() {
               </button>
               <button
                 type="button"
+                disabled
+                title="Not supported by the backend yet"
                 onClick={() => setActiveTab("financial")}
                 className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all shrink-0 ${
                   activeTab === "financial"
                     ? "bg-[#1b4332] text-white shadow-xs"
-                    : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70"
+                    : "bg-slate-100/80 text-slate-400"
                 }`}
               >
-                Financial Preferences
+                Financial Preferences (unavailable)
               </button>
               <button
                 type="button"
+                disabled
+                title="Not supported by the backend yet"
                 onClick={() => setActiveTab("ai")}
                 className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all shrink-0 ${
                   activeTab === "ai"
                     ? "bg-[#fb6f92] text-white shadow-xs"
-                    : "bg-rose-50 text-rose-700 hover:bg-rose-100/80"
+                    : "bg-rose-50 text-rose-400"
                 }`}
               >
-                ✦ Notifications & AI
+                ✦ Notifications & AI (unavailable)
               </button>
               <button
                 type="button"
+                disabled
+                title="Not supported by the backend yet"
                 onClick={() => setActiveTab("security")}
                 className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all shrink-0 ${
                   activeTab === "security"
                     ? "bg-[#1b4332] text-white shadow-xs"
-                    : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70"
+                    : "bg-slate-100/80 text-slate-400"
                 }`}
               >
-                Security & Account
+                Security & Account (unavailable)
               </button>
             </div>
 
@@ -260,45 +265,13 @@ export default function SettingsPage() {
                     </p>
                   </div>
 
-                  {/* Avatar Section */}
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 p-6 rounded-2xl bg-[#f8faf8] border border-slate-100">
-                    <div className="relative group shrink-0">
-                      {avatarPreview ? (
-                        <img
-                          src={avatarPreview}
-                          alt="Avatar Amril"
-                          className="w-24 h-24 rounded-full object-cover ring-4 ring-[#d8f3dc] shadow-sm"
-                        />
-                      ) : (
-                        <div className="w-24 h-24 rounded-full bg-[#1b4332] text-white text-3xl font-extrabold flex items-center justify-center ring-4 ring-[#d8f3dc] shadow-sm">
-                          A
-                        </div>
-                      )}
+                    <div className="h-20 w-20 shrink-0 rounded-full bg-[#1b4332] text-2xl font-extrabold text-white flex items-center justify-center ring-4 ring-[#d8f3dc]">
+                      {(firstName[0] || "U").toUpperCase()}
                     </div>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        <label className="cursor-pointer inline-flex items-center justify-center px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors shadow-2xs">
-                          <span>Change Photo</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handlePhotoUpload}
-                            className="hidden"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={handleRemovePhoto}
-                          className="px-3 py-2 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-colors"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                      <p className="text-[11px] text-slate-400">
-                        Format yang didukung: JPG, PNG, atau WEBP. Ukuran maksimal 2MB.
-                      </p>
-                    </div>
+                    <p className="text-sm text-slate-500">
+                      Foto profil belum didukung oleh backend. Nama dan email akun dapat diperbarui di bawah.
+                    </p>
                   </div>
 
                   {/* Form Biodata Grid 2 Kolom */}
@@ -349,8 +322,8 @@ export default function SettingsPage() {
                       <input
                         type="tel"
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+62 812-xxxx-xxxx"
+                        disabled
+                        placeholder="Not available"
                         className="w-full h-12 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1b4332] focus:ring-2 focus:ring-[#d8f3dc] transition-all"
                       />
                     </div>
@@ -361,7 +334,7 @@ export default function SettingsPage() {
                       </label>
                       <select
                         value={currency}
-                        onChange={(e) => setCurrency(e.target.value)}
+                        disabled
                         className="w-full h-12 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 focus:outline-none focus:border-[#1b4332] focus:ring-2 focus:ring-[#d8f3dc] transition-all cursor-pointer"
                       >
                         <option value="IDR - Indonesian Rupiah (Rp)">IDR - Indonesian Rupiah (Rp)</option>
@@ -378,7 +351,7 @@ export default function SettingsPage() {
                       </label>
                       <select
                         value={timezone}
-                        onChange={(e) => setTimezone(e.target.value)}
+                        disabled
                         className="w-full h-12 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 focus:outline-none focus:border-[#1b4332] focus:ring-2 focus:ring-[#d8f3dc] transition-all cursor-pointer"
                       >
                         <option value="Asia/Jakarta (GMT+7)">Asia/Jakarta (WIB • GMT+7)</option>
@@ -394,8 +367,8 @@ export default function SettingsPage() {
                       <textarea
                         rows={3}
                         value={bio}
-                        onChange={(e) => setBio(e.target.value)}
-                        placeholder="Tuliskan komitmen atau tujuan finansial Anda..."
+                        disabled
+                        placeholder="Not available"
                         className="w-full rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1b4332] focus:ring-2 focus:ring-[#d8f3dc] transition-all"
                       />
                     </div>
@@ -824,6 +797,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={handleReset}
+                  disabled={!savedName}
                   className="w-full sm:w-auto px-6 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors"
                 >
                   Cancel / Reset Form
@@ -832,7 +806,7 @@ export default function SettingsPage() {
                 <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
                   <button
                     type="submit"
-                    disabled={isSaving}
+                    disabled={isSaving || activeTab !== "profile"}
                     className="w-full sm:w-auto bg-[#1b4332] hover:bg-[#143326] active:scale-[0.99] text-white px-8 py-3 rounded-xl font-semibold text-xs transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-70"
                   >
                     {isSaving ? (

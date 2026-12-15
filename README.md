@@ -36,11 +36,24 @@ Sign in with an account whose database `users.role` is `admin`, then open
 authenticated request; hiding the admin navigation link is only a UI detail,
 not the access-control boundary.
 
-The web frontend is an admin portal: sign-up, demo mode, personal dashboard,
-transactions, goals, profile, and onboarding are unavailable. Legacy user routes
-redirect to `/admin`. The admin summary shows aggregate platform metrics; it
-does not expose per-member financial summaries, transactions, or goals. Member
-account management and AI allocation review remain available to admins.
+The web frontend also supports member sign-up/sign-in, financial onboarding,
+personal dashboard, transactions, savings goals, profile updates, and AI chat.
+Member pages use the authenticated Railway API configured by
+`NEXT_PUBLIC_API_URL` (defaults to
+`https://backend-celengance-production.up.railway.app`). User data and
+mutations are fetched from the API; unavailable backend features are surfaced
+instead of being presented as saved preferences.
+The dashboard and financial profile show an AI-generated financial health score
+based on the member's recorded transactions and savings goals.
+
+The user web flow supports AI receipt scanning while adding a transaction,
+goal-based savings withdrawals for expenses, monthly AI savings allocations,
+goal transfers, and goal editing/deletion. Goal actions use the same backend
+routes as the mobile app.
+
+The admin summary shows aggregate platform metrics; it does not expose
+per-member financial summaries, transactions, or goals. Member account
+management and AI allocation review remain available to admins.
 
 Before deploying the backend changes, run these SQL migrations once, in order,
 against the Celengance database. The paths below are relative to the repository

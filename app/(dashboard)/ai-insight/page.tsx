@@ -19,6 +19,7 @@ export default function AiInsightPage() {
   const [chatError, setChatError] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [attachedFileName, setAttachedFileName] = useState<string | null>(null);
+  const [attachedReceiptContext, setAttachedReceiptContext] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -29,7 +30,7 @@ export default function AiInsightPage() {
 
   async function requestAiReply(promptText: string): Promise<string> {
     const token = localStorage.getItem("celengance_token");
-    if (!token || token === "demo-token") {
+    if (!token) {
       throw new Error("Silakan masuk ke akun user untuk memakai chatbot.");
     }
 
@@ -44,6 +45,9 @@ export default function AiInsightPage() {
     const trimmed = input.trim();
     if (!trimmed || isThinking) return;
 
+    const prompt = attachedReceiptContext
+      ? `${trimmed}\n\nUploaded receipt details:\n${attachedReceiptContext}`
+      : trimmed;
     const fullUserMessage = attachedFileName
       ? `${trimmed} (📎 ${attachedFileName})`
       : trimmed;
@@ -57,16 +61,17 @@ export default function AiInsightPage() {
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setAttachedFileName(null);
+    setAttachedReceiptContext(null);
     setIsThinking(true);
     setChatError("");
 
     try {
-      const replyText = await requestAiReply(trimmed);
+      const replyText = await requestAiReply(prompt);
       const aiMsg: ChatMessage = {
         id: `ai-${Date.now()}`,
         role: "assistant",
         content: replyText,
-        promptForRetry: trimmed,
+        promptForRetry: prompt,
         liked: false,
       };
       setMessages((prev) => [...prev, aiMsg]);
@@ -128,11 +133,50 @@ export default function AiInsightPage() {
     }
   }
 
-  function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setAttachedFileName(file.name);
     e.target.value = "";
+    setChatError("");
+    if (!file.type.startsWith("image/")) {
+      setChatError("Hanya gambar struk yang didukung.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setChatError("Ukuran gambar maksimal 8 MB.");
+      return;
+    }
+
+    setIsThinking(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string") resolve(reader.result);
+          else reject(new Error("File struk tidak dapat dibaca."));
+        };
+        reader.onerror = () => reject(new Error("File struk tidak dapat dibaca."));
+        reader.readAsDataURL(file);
+      });
+      const base64 = dataUrl.split(",")[1];
+      if (!base64) throw new Error("Format gambar struk tidak valid.");
+
+      const response = await aiApi.extractReceiptImage(
+        base64,
+        file.type || "image/jpeg",
+      );
+      const receipt = response.data.data;
+      setAttachedFileName(file.name);
+      setAttachedReceiptContext(
+        `Merchant: ${receipt.name || "unknown"}; amount: Rp${Number(receipt.amount || 0).toLocaleString("id-ID")}; category: ${receipt.category}; type: ${receipt.suggested_type}; date: ${receipt.date || "unknown"}; extraction confidence: ${Math.round(Number(receipt.confidence || 0) * 100)}%.`,
+      );
+    } catch (requestError: unknown) {
+      setChatError(
+        getApiErrorMessage(requestError, "Struk gagal diproses oleh backend."),
+      );
+    } finally {
+      setIsThinking(false);
+    }
   }
 
   const hasMessages = messages.length > 0;
@@ -312,7 +356,10 @@ export default function AiInsightPage() {
               </span>
               <button
                 type="button"
-                onClick={() => setAttachedFileName(null)}
+                onClick={() => {
+                  setAttachedFileName(null);
+                  setAttachedReceiptContext(null);
+                }}
                 className="ml-3 font-bold text-rose-400 hover:text-rose-600"
               >
                 ✕
@@ -328,7 +375,7 @@ export default function AiInsightPage() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".txt,.csv,.pdf,image/*"
+              accept="image/*"
               onChange={handleFileSelected}
               className="hidden"
             />
@@ -359,8 +406,8 @@ export default function AiInsightPage() {
               onChange={(e) => setInput(e.target.value)}
               placeholder={
                 hasMessages
-                  ? "???"
-                  : "Bang gimana biar kebeli erok dalam 1 minggu"
+                  ? "Type your message..."
+                  : "Ask me anything about your transactions, spending patterns, or personalized suggestions."
               }
               aria-label="Ask Celengance AI"
               className="flex-1 bg-transparent text-base text-slate-800 placeholder-slate-400 focus:outline-none"

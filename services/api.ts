@@ -4,7 +4,7 @@ const api = axios.create({
   baseURL:
     process.env.NEXT_PUBLIC_API_URL ||
     "https://backend-celengance-production.up.railway.app",
-  timeout: 5000,
+  timeout: 30000,
 });
 
 api.interceptors.request.use((config) => {
@@ -69,8 +69,106 @@ export type Category = {
   type: "income" | "expense";
 };
 
+export type ApiResponse<T> = {
+  success: boolean;
+  data: T;
+  message?: string;
+};
+
+export type DashboardSummary = {
+  income: number;
+  expense: number;
+  balance: number;
+  active_goals: number;
+};
+
+export type FinancialProfile = {
+  income: number;
+  daily_expense: number;
+  biggest_expense: string;
+  consumption_habit: string;
+};
+
+export type FinancialHealth = {
+  score: number;
+  category: string;
+  financial_status: string;
+};
+
+export type ReceiptExtraction = {
+  name: string;
+  amount: number;
+  category: string;
+  suggested_type: "income" | "expense";
+  date: string;
+  confidence: number;
+};
+
+export type ApiNotification = {
+  id: number;
+  title: string;
+  body: string;
+  source: string;
+  target: string;
+  category: string | null;
+  action: string | null;
+  created_at: string;
+};
+
+export type ApiTransaction = {
+  id: number;
+  type: "income" | "expense";
+  amount: number;
+  description: string;
+  transaction_date: string;
+  category_name: string;
+};
+
+export type ApiGoal = {
+  id: number;
+  name: string;
+  target_amount: number;
+  current_amount: number;
+  deadline?: string | null;
+  percentage?: number;
+  created_at?: string;
+  updated_at?: string;
+  remaining_amount?: number;
+};
+
+export type GoalAllocation = {
+  goal_id: number;
+  amount: number;
+};
+
+export type GoalAllocationResult = {
+  remaining_savings_amount: number;
+  goals: {
+    id: number;
+    current_amount: number;
+    goal_contribution_amount: number;
+  }[];
+};
+
+export type FinancialAdviceData = {
+  ai_allocation: {
+    savings: {
+      amount: number;
+      percentage: number;
+    };
+    remaining_savings_amount: number;
+    goal_contributions: {
+      goal_id: number;
+      goal_name: string;
+      amount: number;
+    }[];
+  } | null;
+  ai_error: string | null;
+};
+
 export function getApiErrorMessage(error: unknown, fallback: string) {
   if (axios.isAxiosError(error)) return error.response?.data?.message || fallback;
+  if (error instanceof Error && error.message) return error.message;
   return fallback;
 }
 
@@ -81,29 +179,67 @@ export const auth = {
 };
 
 export const dashboardApi = {
-  summary: () => api.get("/api/users/dashboard"),
+  summary: () => api.get<ApiResponse<DashboardSummary>>("/api/users/dashboard"),
+  financialProfile: () =>
+    api.get<ApiResponse<FinancialProfile | null>>("/api/users/financial-profile"),
+  saveOnboarding: (data: {
+    income: number;
+    daily_expense: number;
+    biggest_expense: string;
+    consumption_habit: string;
+  }) => api.put("/api/users/onboarding", data),
 };
 
 export const goalsApi = {
-  list: () => api.get("/api/goals"),
+  list: () => api.get<ApiResponse<ApiGoal[]>>("/api/goals"),
+  get: (id: number) => api.get<ApiResponse<ApiGoal>>(`/api/goals/${id}`),
   create: (data: {
     name: string;
     target_amount: number;
     deadline: string;
-  }) => api.post("/api/goals", data),
+  }) => api.post<ApiResponse<ApiGoal>>("/api/goals", data),
   deposit: (id: number, amount: number) =>
-    api.post(`/api/goals/${id}/deposit`, { amount }),
+    api.post<ApiResponse<{ current_amount: number; remaining_savings_amount: number }>>(
+      `/api/goals/${id}/deposit`,
+      { amount },
+    ),
+  allocate: (allocations: GoalAllocation[]) =>
+    api.post<ApiResponse<GoalAllocationResult>>("/api/goals/allocate", {
+      allocations,
+    }),
+  transfer: (sourceGoalId: number, targetGoalId: number, amount: number) =>
+    api.post<
+      ApiResponse<{
+        source_goal: { id: number; current_amount: number };
+        target_goal: { id: number; current_amount: number };
+      }>
+    >(`/api/goals/${sourceGoalId}/transfer`, {
+      target_goal_id: targetGoalId,
+      amount,
+    }),
+  update: (
+    id: number,
+    data: { name: string; target_amount: number; deadline: string },
+  ) => api.put<{ success: boolean; message: string }>(`/api/goals/${id}`, data),
+  delete: (id: number) =>
+    api.delete<{ success: boolean; message: string }>(`/api/goals/${id}`),
 };
 
 export const transactionsApi = {
-  list: () => api.get("/api/transactions"),
-  categories: () => api.get("/api/categories"),
+  list: () => api.get<ApiResponse<ApiTransaction[]>>("/api/transactions"),
+  categories: () => api.get<ApiResponse<Category[]>>("/api/categories"),
   create: (data: {
     category_id: number;
     type: "income" | "expense";
     amount: number;
     description: string;
-  }) => api.post("/api/transactions", data),
+    transaction_date: string;
+    goal_debits?: GoalAllocation[];
+  }) => api.post<ApiResponse<{ id: number }>>("/api/transactions", data),
+};
+
+export const notificationsApi = {
+  list: () => api.get<ApiResponse<ApiNotification[]>>("/api/notifications"),
 };
 
 export const profileApi = {
@@ -156,8 +292,15 @@ export const aiApi = {
       JSON.stringify({ message }),
       { headers: { "Content-Type": "application/json" } },
     ),
-  advice: () => api.get("/api/ai/advice"),
+  advice: () => api.get<ApiResponse<FinancialAdviceData>>("/api/ai/advice"),
+  financialHealth: () =>
+    api.get<ApiResponse<FinancialHealth>>("/api/ai/financial-health"),
   extractReceipt: (text: string) => api.post("/api/ai/receipt", { text }),
+  extractReceiptImage: (image_base64: string, mime_type: string) =>
+    api.post<ApiResponse<ReceiptExtraction>>("/api/ai/receipt/image", {
+      image_base64,
+      mime_type,
+    }),
 };
 
 export default api;

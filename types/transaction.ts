@@ -6,6 +6,8 @@ export type TransactionCategory =
   | "Income"
   | "Entertainment"
   | "Shopping"
+  | "Bills & Utilities"
+  | "Health"
   | "Others";
 
 export interface TransactionItem {

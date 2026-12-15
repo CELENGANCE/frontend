@@ -17,9 +17,10 @@ export interface GoalItem {
   id: string;
   slug: string;
   title: string;
-  category: "Vehicle" | "Clothing" | "Book" | "House" | "Emergency" | "Travel" | "Investment" | "Other";
+  category: "Vehicle" | "Clothing" | "Book" | "House" | "Emergency" | "Travel" | "Investment" | "Custom" | "Other" | "Savings Goal";
   currentAmount: number;
   targetAmount: number;
+  deadline?: string | null;
   progressPercentage: number;
   imageUrl: string;
   lastUpdatedDate: string;
