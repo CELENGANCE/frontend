@@ -281,6 +281,13 @@ export default function AdminAiReviewSection() {
                           >
                             {valid ? "Output valid" : "Perlu diperiksa"}
                           </span>
+                          <p className="mt-2 max-w-[280px] whitespace-normal leading-relaxed text-[#526259]">
+                            <strong className="text-[#10241a]">
+                              Alasan metode alokasi:
+                            </strong>{" "}
+                            {review.allocation_reasoning ||
+                              "Belum tersedia untuk hasil AI lama."}
+                          </p>
                         </td>
                         <td className="px-5 py-3.5 text-[12px] text-[#6f7f76]">
                           Kebutuhan {review.needs_percent}% · Tabungan{" "}
@@ -353,8 +360,8 @@ export default function AdminAiReviewSection() {
         <aside className="mt-4 rounded-2xl border border-[#f0e2d9] bg-[#fffaf7] px-5 py-4 text-xs leading-relaxed text-[#756d68]">
           <strong className="text-[#805c50]">Catatan privasi</strong>
           <p className="mt-1">
-            Antrean hanya menampilkan persentase dan bulan alokasi, tanpa nama,
-            email, transaksi, prompt, atau nominal keuangan member.
+            Antrean menampilkan persentase, bulan alokasi, dan alasan metode secara
+            umum, tanpa nama, email, transaksi, prompt, atau nominal keuangan member.
           </p>
         </aside>
     </section>

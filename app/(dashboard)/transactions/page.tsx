@@ -23,9 +23,9 @@ import {
 } from "@/types/transaction";
 
 const QUICK_PROMPTS = [
-  "Why did my food spending increase?",
-  "Show my expenses this month",
-  "Give me a saving tip",
+  "Analisis pengeluaran saya bulan ini",
+  "Apakah pengeluaran saya masih terkendali?",
+  "Bagaimana cara menabung lebih konsisten?",
 ];
 
 function formatRupiah(amount: number): string {
@@ -900,8 +900,9 @@ export default function TransactionsPage() {
                   <button
                     key={prompt}
                     type="button"
+                    disabled={isAiLoading}
                     onClick={() => handleAiPrompt(prompt)}
-                    className="rounded-full bg-[#ffc2d1]/75 px-3 py-1.5 text-left text-[10.5px] font-semibold text-[#8c2d49] transition-colors hover:bg-[#ffb3c6]"
+                    className="rounded-full bg-[#ffc2d1]/75 px-3 py-1.5 text-left text-[10.5px] font-semibold text-[#8c2d49] transition-colors hover:bg-[#ffb3c6] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {prompt}
                   </button>

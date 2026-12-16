@@ -2,7 +2,13 @@
 
 import React, { FormEvent, useEffect, useRef, useState } from "react";
 import OnboardingNavbar from "@/components/onboarding/OnboardingNavbar";
-import { aiApi, getApiErrorMessage } from "@/services/api";
+import {
+  aiApi,
+  FinancialAdviceData,
+  FinancialHealth,
+  FinancialPersonality,
+  getApiErrorMessage,
+} from "@/services/api";
 
 interface ChatMessage {
   id: string;
@@ -12,7 +18,31 @@ interface ChatMessage {
   liked?: boolean;
 }
 
+type AiInsightText = {
+  summary?: string;
+  habit_analysis?: string;
+  goal_analysis?: string;
+  recommendations?: string[];
+};
+
+function parseAiInsights(
+  value: FinancialAdviceData["ai_insights"],
+): AiInsightText {
+  if (!value) return {};
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value) as AiInsightText;
+  } catch {
+    return { summary: value };
+  }
+}
+
+function formatRupiah(value: number): string {
+  return `Rp ${Math.round(value).toLocaleString("id-ID")}`;
+}
+
 export default function AiInsightPage() {
+  const [activeSection, setActiveSection] = useState<"chat" | "insight">("chat");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
@@ -20,6 +50,12 @@ export default function AiInsightPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [attachedFileName, setAttachedFileName] = useState<string | null>(null);
   const [attachedReceiptContext, setAttachedReceiptContext] = useState<string | null>(null);
+  const [financialAdvice, setFinancialAdvice] = useState<FinancialAdviceData | null>(null);
+  const [financialHealth, setFinancialHealth] = useState<FinancialHealth | null>(null);
+  const [personality, setPersonality] = useState<FinancialPersonality | null>(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsLoaded, setInsightsLoaded] = useState(false);
+  const [insightsError, setInsightsError] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -38,6 +74,48 @@ export default function AiInsightPage() {
     const reply = response.data.reply.trim();
     if (!reply) throw new Error("Chatbot tidak mengembalikan jawaban.");
     return reply;
+  }
+
+  async function loadInsights(force = false) {
+    if (insightsLoading || (insightsLoaded && !force)) return;
+    setInsightsLoading(true);
+    setInsightsError("");
+    const [adviceResult, healthResult, personalityResult] = await Promise.allSettled([
+      aiApi.advice(),
+      aiApi.financialHealth(),
+      aiApi.personality(),
+    ]);
+    const errors: string[] = [];
+
+    if (adviceResult.status === "fulfilled") {
+      setFinancialAdvice(adviceResult.value.data.data);
+      if (adviceResult.value.data.data.ai_error) {
+        errors.push(adviceResult.value.data.data.ai_error);
+      }
+    } else {
+      errors.push(getApiErrorMessage(adviceResult.reason, "Analisis finansial gagal dimuat."));
+    }
+
+    if (healthResult.status === "fulfilled") {
+      setFinancialHealth(healthResult.value.data.data);
+    } else {
+      errors.push(getApiErrorMessage(healthResult.reason, "Financial health gagal dimuat."));
+    }
+
+    if (personalityResult.status === "fulfilled") {
+      setPersonality(personalityResult.value.data.data);
+    } else {
+      errors.push(getApiErrorMessage(personalityResult.reason, "Analisis personality gagal dimuat."));
+    }
+
+    setInsightsError(errors.join(" "));
+    setInsightsLoaded(true);
+    setInsightsLoading(false);
+  }
+
+  function selectSection(section: "chat" | "insight") {
+    setActiveSection(section);
+    if (section === "insight") void loadInsights();
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -180,6 +258,21 @@ export default function AiInsightPage() {
   }
 
   const hasMessages = messages.length > 0;
+  const insightText = parseAiInsights(financialAdvice?.ai_insights);
+  const financialSummary = financialAdvice?.financial_summary;
+  const monthlyIncome = Number(financialSummary?.income || 0);
+  const monthlyExpense = Number(financialSummary?.expense || 0);
+  const spendingRatio = monthlyIncome > 0 ? monthlyExpense / monthlyIncome : null;
+  const spendingStatus =
+    spendingRatio === null
+      ? "Data belum cukup"
+      : spendingRatio > 1
+        ? "Pengeluaran melebihi pemasukan"
+        : spendingRatio >= 0.8
+          ? "Pengeluaran perlu dikendalikan"
+          : spendingRatio < 0.5
+            ? "Pengeluaran terkendali"
+            : "Pengeluaran masih dalam batas";
 
   return (
     <div
@@ -193,7 +286,179 @@ export default function AiInsightPage() {
       {/* Floating Oval Navbar (Integrates with Auto-Hide Sidebar from DashboardLayout) */}
       <OnboardingNavbar />
 
+      <nav
+        aria-label="Bagian AI Insight"
+        className="mx-auto mt-5 flex w-fit gap-1 rounded-full border border-rose-100 bg-white/90 p-1 shadow-sm"
+      >
+        <button
+          type="button"
+          aria-current={activeSection === "chat" ? "page" : undefined}
+          onClick={() => selectSection("chat")}
+          className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+            activeSection === "chat"
+              ? "bg-[#fb6f92] text-white"
+              : "text-slate-600 hover:bg-rose-50"
+          }`}
+        >
+          Chatbot
+        </button>
+        <button
+          type="button"
+          aria-current={activeSection === "insight" ? "page" : undefined}
+          onClick={() => selectSection("insight")}
+          className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+            activeSection === "insight"
+              ? "bg-[#fb6f92] text-white"
+              : "text-slate-600 hover:bg-rose-50"
+          }`}
+        >
+          AI Insight
+        </button>
+      </nav>
+
       {/* Main Content Area: Empty State vs Active Conversation */}
+      {activeSection === "insight" ? (
+        <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+          <section className="rounded-[28px] border border-rose-100 bg-white p-6 shadow-[0_12px_34px_rgba(251,111,146,0.08)] sm:p-8">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight text-[#173c2b]">
+                  Analisis Finansial AI
+                </h1>
+                <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                  Analisis pemasukan, pengeluaran, tujuan, dan kebiasaan keuangan Anda.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadInsights(true)}
+                disabled={insightsLoading}
+                className="rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-[#bd4b68] transition hover:bg-rose-50 disabled:opacity-50"
+              >
+                {insightsLoading ? "Memuat..." : "Analisis ulang"}
+              </button>
+            </div>
+
+            {insightsError && (
+              <p role="alert" className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                {insightsError}
+              </p>
+            )}
+
+            {insightsLoading && !insightsLoaded ? (
+              <p className="mt-8 text-sm text-slate-500">Memuat analisis finansial...</p>
+            ) : (
+              <div className="mt-6 grid gap-4 md:grid-cols-2">
+                <article className="rounded-2xl bg-[#f5f8f6] p-5 md:col-span-2">
+                  <h2 className="font-bold text-[#1b4332]">Financial Analysis</h2>
+                  {financialSummary ? (
+                    <>
+                      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                        {[
+                          ["Pemasukan bulan ini", monthlyIncome],
+                          ["Pengeluaran bulan ini", monthlyExpense],
+                          ["Sisa arus kas", Number(financialSummary.balance || 0)],
+                        ].map(([label, amount]) => (
+                          <div key={label} className="rounded-xl bg-white p-4">
+                            <p className="text-xs font-medium text-slate-500">{label}</p>
+                            <p className="mt-1 text-lg font-bold text-[#173c2b]">
+                              {formatRupiah(Number(amount))}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="mt-4 text-sm leading-relaxed text-slate-700">
+                        {insightText.summary || financialAdvice?.financial_analysis?.financial_status || "Ringkasan AI belum tersedia."}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-sm text-slate-500">Data analisis finansial belum tersedia.</p>
+                  )}
+                </article>
+
+                <article className="rounded-2xl border border-slate-100 p-5">
+                  <h2 className="font-bold text-[#1b4332]">Goal Analysis</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    {insightText.goal_analysis || "Analisis tujuan keuangan belum tersedia."}
+                  </p>
+                </article>
+
+                <article className="rounded-2xl border border-slate-100 p-5">
+                  <h2 className="font-bold text-[#1b4332]">Analisis Perilaku Belanja</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    {insightText.habit_analysis || "Data kebiasaan belanja belum cukup untuk dianalisis."}
+                  </p>
+                </article>
+
+                <article className="rounded-2xl border border-slate-100 p-5">
+                  <h2 className="font-bold text-[#1b4332]">Financial Health</h2>
+                  {financialHealth ? (
+                    <>
+                      <p className="mt-2 text-lg font-bold text-[#173c2b]">
+                        {financialHealth.category} · {financialHealth.score}/100
+                      </p>
+                      <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                        {financialHealth.financial_status}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-sm text-slate-500">Data financial health belum tersedia.</p>
+                  )}
+                </article>
+
+                <article className="rounded-2xl border border-slate-100 p-5">
+                  <h2 className="font-bold text-[#1b4332]">Financial Personality</h2>
+                  {personality ? (
+                    <>
+                      <p className="mt-2 font-semibold text-[#173c2b]">
+                        {personality.personality || "Belum teridentifikasi"}
+                        {personality.score !== undefined ? ` · Skor ${personality.score}` : ""}
+                      </p>
+                      <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                        {personality.insight || "Insight personality belum tersedia."}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-sm text-slate-500">Data personality belum tersedia.</p>
+                  )}
+                </article>
+
+                <article className="rounded-2xl bg-rose-50 p-5">
+                  <h2 className="font-bold text-[#a43855]">Kontrol Pengeluaran</h2>
+                  <p className="mt-2 font-semibold text-[#8c2d49]">{spendingStatus}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                    {spendingRatio === null
+                      ? "Catat pemasukan agar perbandingan pengeluaran bisa dihitung."
+                      : `Pengeluaran saat ini ${Math.round(spendingRatio * 100)}% dari pemasukan bulan ini.`}
+                  </p>
+                </article>
+
+                <article className="rounded-2xl border border-slate-100 p-5 md:col-span-2">
+                  <h2 className="font-bold text-[#1b4332]">Rekomendasi</h2>
+                  {insightText.recommendations?.length ? (
+                    <ul className="mt-3 space-y-2">
+                      {insightText.recommendations.map((recommendation, index) => (
+                        <li key={`${index}-${recommendation}`} className="flex gap-2 text-sm leading-relaxed text-slate-600">
+                          <span className="font-bold text-[#fb6f92]">✓</span>
+                          <span>{recommendation}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-sm text-slate-500">Rekomendasi belum tersedia.</p>
+                  )}
+                  {financialAdvice?.advice?.map((item) => (
+                    <div key={item.title} className="mt-3 rounded-xl bg-[#fff7f8] p-3">
+                      <p className="text-sm font-semibold text-[#a43855]">{item.title}</p>
+                      <p className="mt-1 text-sm text-slate-600">{item.message}</p>
+                    </div>
+                  ))}
+                </article>
+              </div>
+            )}
+          </section>
+        </main>
+      ) : (
       <main className="flex flex-1 flex-col">
         {!hasMessages ? (
           /* STATE 1: INITIAL EMPTY STATE */
@@ -437,6 +702,7 @@ export default function AiInsightPage() {
           </form>
         </div>
       </main>
+      )}
     </div>
   );
 }

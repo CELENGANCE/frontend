@@ -122,15 +122,20 @@ export default function AuthSplitScreen({
       if (isSignIn) {
         const response = await auth.login(email.trim(), password);
         const user = response.data.data;
-        if (adminLogin && user.role !== "admin") {
-          setError("Portal ini hanya tersedia untuk akun administrator.");
+        const isAdmin = user.role === "admin";
+        if (adminLogin !== isAdmin) {
+          setError(
+            adminLogin
+              ? "Portal ini hanya tersedia untuk akun administrator."
+              : "Akun administrator hanya dapat masuk melalui portal admin.",
+          );
           return;
         }
         localStorage.setItem("celengance_token", response.data.token);
         localStorage.setItem("celengance_user", JSON.stringify(user));
         window.dispatchEvent(new Event("celengance-user-updated"));
         router.replace(
-          adminLogin || user.role === "admin"
+          isAdmin
             ? "/admin"
             : user.onboarding_completed
               ? "/dashboard"

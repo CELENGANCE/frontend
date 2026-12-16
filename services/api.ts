@@ -58,6 +58,7 @@ export type AdminAiReview = {
   raw_savings_percent: number | null;
   raw_invest_percent: number | null;
   raw_percentages_valid: number | boolean;
+  allocation_reasoning: string | null;
   review_status: "pending" | "approved" | "flagged";
   review_note: string | null;
   reviewed_at: string | null;
@@ -151,6 +152,19 @@ export type GoalAllocationResult = {
 };
 
 export type FinancialAdviceData = {
+  financial_summary?: {
+    income: number;
+    expense: number;
+    balance: number;
+  };
+  ai_insights?: {
+    summary?: string;
+    habit_analysis?: string;
+    goal_analysis?: string;
+    recommendations?: string[];
+  } | string | null;
+  advice?: { type: string; title: string; message: string }[];
+  financial_analysis?: { financial_status?: string };
   ai_allocation: {
     savings: {
       amount: number;
@@ -164,6 +178,12 @@ export type FinancialAdviceData = {
     }[];
   } | null;
   ai_error: string | null;
+};
+
+export type FinancialPersonality = {
+  personality?: string;
+  score?: number | string;
+  insight?: string;
 };
 
 export function getApiErrorMessage(error: unknown, fallback: string) {
@@ -295,6 +315,8 @@ export const aiApi = {
   advice: () => api.get<ApiResponse<FinancialAdviceData>>("/api/ai/advice"),
   financialHealth: () =>
     api.get<ApiResponse<FinancialHealth>>("/api/ai/financial-health"),
+  personality: () =>
+    api.get<ApiResponse<FinancialPersonality>>("/api/ai/personality"),
   extractReceipt: (text: string) => api.post("/api/ai/receipt", { text }),
   extractReceiptImage: (image_base64: string, mime_type: string) =>
     api.post<ApiResponse<ReceiptExtraction>>("/api/ai/receipt/image", {
