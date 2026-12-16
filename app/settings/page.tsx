@@ -4,10 +4,12 @@ import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { getApiErrorMessage, profileApi } from "@/services/api";
+import SpendingBehaviorSection from "@/components/settings/SpendingBehaviorSection";
+import TermsAndConditions from "@/components/settings/TermsAndConditions";
 
 const emptySubscribe = () => () => {};
 
-type SettingsTab = "profile" | "financial" | "ai" | "security";
+type SettingsTab = "profile" | "financial" | "spending" | "ai" | "security";
 type RiskProfile = "Conservative" | "Moderate" | "Aggressive";
 
 export default function SettingsPage() {
@@ -215,16 +217,14 @@ export default function SettingsPage() {
               </button>
               <button
                 type="button"
-                disabled
-                title="Not supported by the backend yet"
-                onClick={() => setActiveTab("financial")}
+                onClick={() => setActiveTab("spending")}
                 className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all shrink-0 ${
-                  activeTab === "financial"
+                  activeTab === "spending"
                     ? "bg-[#1b4332] text-white shadow-xs"
-                    : "bg-slate-100/80 text-slate-400"
+                    : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70"
                 }`}
               >
-                Financial Preferences (unavailable)
+                Spending Behavior
               </button>
               <button
                 type="button"
@@ -254,6 +254,9 @@ export default function SettingsPage() {
               </button>
             </div>
 
+            {activeTab === "spending" ? (
+              <SpendingBehaviorSection />
+            ) : (
             <form onSubmit={handleSave} className="mt-8 space-y-10">
               {/* ================= SECTION 1: PROFILE INFORMATION ================= */}
               {(activeTab === "profile" || activeTab === undefined) && (
@@ -373,6 +376,7 @@ export default function SettingsPage() {
                       />
                     </div>
                   </div>
+                  <TermsAndConditions />
                 </div>
               )}
 
@@ -824,6 +828,7 @@ export default function SettingsPage() {
                 </div>
               </div>
             </form>
+            )}
             </>
             )}
           </div>

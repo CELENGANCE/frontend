@@ -1,6 +1,8 @@
 "use client";
 
 import React, { FormEvent, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import OnboardingNavbar from "@/components/onboarding/OnboardingNavbar";
 import {
   aiApi,
@@ -283,38 +285,63 @@ export default function AiInsightPage() {
           "radial-gradient(66% 46% at 50% 56%, rgba(255, 224, 232, 0.62) 0%, rgba(255, 236, 241, 0.28) 54%, rgba(252, 253, 252, 0) 82%)",
       }}
     >
-      {/* Floating Oval Navbar (Integrates with Auto-Hide Sidebar from DashboardLayout) */}
-      <OnboardingNavbar />
+      <header className="mx-auto flex w-full max-w-[1260px] flex-wrap items-center justify-between gap-4 px-5 pt-5 sm:px-8 lg:px-10">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-2.5 text-[#0d2b1d] transition-opacity hover:opacity-90"
+        >
+          <Image
+            src="/images/Vector@2x.webp"
+            alt="Celengance Logo"
+            width={32}
+            height={32}
+            priority
+            className="h-8 w-8 object-contain"
+          />
+          <span className="text-[19px] font-extrabold tracking-tight">
+            Celengance
+          </span>
+        </Link>
 
-      <nav
-        aria-label="Bagian AI Insight"
-        className="mx-auto mt-5 flex w-fit gap-1 rounded-full border border-rose-100 bg-white/90 p-1 shadow-sm"
-      >
-        <button
-          type="button"
-          aria-current={activeSection === "chat" ? "page" : undefined}
-          onClick={() => selectSection("chat")}
-          className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
-            activeSection === "chat"
-              ? "bg-[#fb6f92] text-white"
-              : "text-slate-600 hover:bg-rose-50"
-          }`}
-        >
-          Chatbot
-        </button>
-        <button
-          type="button"
-          aria-current={activeSection === "insight" ? "page" : undefined}
-          onClick={() => selectSection("insight")}
-          className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
-            activeSection === "insight"
-              ? "bg-[#fb6f92] text-white"
-              : "text-slate-600 hover:bg-rose-50"
-          }`}
-        >
-          AI Insight
-        </button>
-      </nav>
+        <div className="order-3 w-full sm:order-2 sm:flex-1 lg:max-w-[249px]">
+          <div className="flex w-fit items-center justify-center rounded-full border border-[#fb6f92] p-px">
+            <div
+              role="group"
+              aria-label="Pilih bagian AI"
+              className="flex gap-1 rounded-full bg-slate-100/80 p-1"
+            >
+              <button
+                type="button"
+                aria-pressed={activeSection === "chat"}
+                onClick={() => selectSection("chat")}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:px-5 sm:text-sm ${
+                  activeSection === "chat"
+                    ? "bg-[#fb6f92] text-white shadow-sm"
+                    : "text-slate-600 hover:bg-white"
+                }`}
+              >
+                Chatbot
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeSection === "insight"}
+                onClick={() => selectSection("insight")}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:px-5 sm:text-sm ${
+                  activeSection === "insight"
+                    ? "bg-[#fb6f92] text-white shadow-sm"
+                    : "text-slate-600 hover:bg-white"
+                }`}
+              >
+                AI Insight
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="order-2 flex items-center gap-3 sm:order-3">
+          <OnboardingNavbar profileOnly />
+        </div>
+      </header>
 
       {/* Main Content Area: Empty State vs Active Conversation */}
       {activeSection === "insight" ? (

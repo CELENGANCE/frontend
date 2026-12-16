@@ -22,12 +22,6 @@ import {
   TransactionType,
 } from "@/types/transaction";
 
-const QUICK_PROMPTS = [
-  "Analisis pengeluaran saya bulan ini",
-  "Apakah pengeluaran saya masih terkendali?",
-  "Bagaimana cara menabung lebih konsisten?",
-];
-
 function formatRupiah(amount: number): string {
   return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
 }
@@ -173,12 +167,6 @@ export default function TransactionsPage() {
   const [goals, setGoals] = useState<ApiGoal[]>([]);
   const [notifications, setNotifications] = useState<ApiNotification[] | null>(null);
   const [dataError, setDataError] = useState("");
-
-  // Interactive AI Assistant Mini Chat
-  const [aiInput, setAiInput] = useState("");
-  const [aiReply, setAiReply] = useState<string | null>(null);
-  const [aiError, setAiError] = useState("");
-  const [isAiLoading, setIsAiLoading] = useState(false);
 
   // Add Transaction Modal state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -406,30 +394,6 @@ export default function TransactionsPage() {
       );
   }, [tableSearch, topSearch, selectedMonth, selectedCategory, transactions]);
 
-  const handleAiPrompt = async (promptText: string) => {
-    const trimmed = promptText.trim();
-    if (!trimmed || isAiLoading) return;
-    setAiError("");
-    setAiReply(null);
-    setIsAiLoading(true);
-    try {
-      const response = await aiApi.chat(trimmed);
-      const reply = response.data.reply?.trim();
-      if (!reply) throw new Error("AI tidak mengembalikan jawaban.");
-      setAiReply(reply);
-    } catch (requestError: unknown) {
-      setAiError(getApiErrorMessage(requestError, "AI gagal terhubung. Coba lagi."));
-    } finally {
-      setIsAiLoading(false);
-    }
-    setAiInput("");
-  };
-
-  const handleAiFormSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    handleAiPrompt(aiInput);
-  };
-
   const handleAddTransaction = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const numericAmount = Number(formAmount);
@@ -602,7 +566,7 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        {/* Right Bell & Amril Avatar */}
+        {/* Right Bell & Avatar */}
         <div className="order-2 flex items-center gap-3 sm:order-3">
           <div className="relative">
             <button
@@ -657,16 +621,6 @@ export default function TransactionsPage() {
                   <p className="mt-2.5 text-xs text-slate-500">You have no notifications.</p>
                 )}
               </div>
-            )}
-            {aiError && (
-              <p className="mt-3 text-xs text-rose-700" role="alert">
-                {aiError}
-              </p>
-            )}
-            {isAiLoading && (
-              <p className="mt-3 text-xs text-slate-500" role="status">
-                AI sedang menyiapkan jawaban...
-              </p>
             )}
           </div>
 
@@ -739,7 +693,7 @@ export default function TransactionsPage() {
 
       {/* MAIN 2-COLUMN GRID */}
       <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[276px_minmax(0,1fr)]">
-        {/* LEFT COLUMN: SUMMARY WIDGETS + INTERACTIVE AI ASSISTANT CARD */}
+        {/* LEFT COLUMN: SUMMARY WIDGETS */}
         <aside className="space-y-3.5">
           {/* 1. Active Balance Card */}
           <div className="flex items-center justify-between rounded-2xl border border-emerald-100/90 bg-emerald-50/70 px-4 py-4 shadow-[0_8px_22px_rgba(20,51,38,0.03)]">
@@ -840,131 +794,6 @@ export default function TransactionsPage() {
             </div>
           </div>
 
-          {/* 4. Interactive Soft Pink AI Assistant Card */}
-          <div className="flex min-h-[430px] flex-col justify-between rounded-3xl border border-rose-100 bg-rose-50/80 p-4.5 shadow-[0_12px_34px_rgba(251,111,146,0.09)]">
-            {/* Top Pill Badge */}
-            <div>
-              <Link
-                href="/ai-insight"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#fb6f92] px-3 py-1 text-[11.5px] font-bold text-white shadow-2xs transition-colors hover:bg-[#ef567d]"
-              >
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[9px] text-[#fb6f92]">
-                  ✦
-                </span>
-                AI Assistant
-              </Link>
-
-              {/* Center Glow Orb + Greeting */}
-              <div className="mt-4 text-center">
-                <div
-                  aria-hidden="true"
-                  className="mx-auto h-24 w-24 rounded-full"
-                  style={{
-                    background:
-                      "radial-gradient(circle, rgba(251,111,146,0.92) 0%, rgba(255,168,190,0.48) 44%, rgba(255,229,236,0) 75%)",
-                  }}
-                />
-                <h2 className="mt-2 text-[13.5px] font-extrabold text-[#c44569]">
-                  Hi, {userName}!
-                </h2>
-                <p className="mx-auto mt-1 max-w-[210px] text-[11px] leading-relaxed text-[#7c6a70]">
-                  I can help you understand your transactions, find spending
-                  patterns, or give personalized suggestions.
-                </p>
-              </div>
-
-              {/* Dynamic AI Reply Box */}
-              {aiReply && (
-                <div className="mt-3 rounded-2xl border border-rose-100 bg-white/90 p-3 text-[11.5px] leading-relaxed text-[#3a2a30] shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#fb6f92]">
-                      ✦ AI Response
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setAiReply(null)}
-                      className="text-[10px] font-semibold text-slate-400 hover:text-slate-600"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                  <p className="mt-1">{aiReply}</p>
-                </div>
-              )}
-            </div>
-
-            {/* Bottom Quick Prompts + Mini Chat Input */}
-            <div className="mt-5">
-              <div className="flex flex-col items-start gap-1.5">
-                {QUICK_PROMPTS.map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    disabled={isAiLoading}
-                    onClick={() => handleAiPrompt(prompt)}
-                    className="rounded-full bg-[#ffc2d1]/75 px-3 py-1.5 text-left text-[10.5px] font-semibold text-[#8c2d49] transition-colors hover:bg-[#ffb3c6] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-
-              {/* Mini Chat Input Bar */}
-              <form
-                onSubmit={handleAiFormSubmit}
-                className="mt-3.5 flex items-center gap-2"
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    showToast("Attach receipt feature coming soon.")
-                  }
-                  aria-label="Attach file"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#c44569] transition-colors hover:bg-rose-100"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-4 w-4"
-                  >
-                    <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-                  </svg>
-                </button>
-
-                <div className="flex h-9 flex-1 items-center rounded-full bg-white pl-3 pr-1 shadow-2xs ring-1 ring-rose-100 focus-within:ring-rose-300">
-                  <input
-                    type="text"
-                    value={aiInput}
-                    onChange={(e) => setAiInput(e.target.value)}
-                    placeholder="Ask AI..."
-                    className="w-full bg-transparent text-[11.5px] text-[#2a1d22] placeholder:text-[#b299a1] focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    aria-label="Send message to AI"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#fb6f92] text-white transition-colors hover:bg-[#eb567d]"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="h-3.5 w-3.5"
-                    >
-                      <path d="M5 12h14" />
-                      <path d="m12 5 7 7-7 7" />
-                    </svg>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
         </aside>
 
         {/* RIGHT COLUMN: FILTER BAR + RECENT TRANSACTIONS TABLE */}

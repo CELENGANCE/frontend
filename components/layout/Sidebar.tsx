@@ -218,32 +218,35 @@ export function Sidebar({
         </nav>
       </div>
 
-      {/* Bottom Section: AI Assistant Mini Card (Full-Height Safe) */}
-      <div className="mt-auto flex-shrink-0 pt-4 pb-1">
-        <div className="rounded-2xl border border-rose-100 bg-rose-50/80 p-4 text-center shadow-2xs">
-          {/* Ambient Soft Pink Glowing Orb */}
-          <div
-            aria-hidden="true"
-            className="mx-auto mb-3 h-20 w-20 rounded-full"
-            style={{
-              background:
-                "radial-gradient(circle, rgba(251,111,146,0.92) 0%, rgba(255,165,188,0.52) 44%, rgba(255,229,236,0) 74%)",
-            }}
-          />
-          <h4 className="text-[15px] font-bold text-[#10241a]">AI Assistant</h4>
-          <p className="mt-1 text-[11.5px] leading-snug text-slate-600">
-            Need help reaching your financial goals?
-          </p>
-          <Link
-            href="/ai-insight"
-            onClick={handleNavClick}
-            className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-400 px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_14px_rgba(251,113,133,0.28)] transition-colors hover:bg-rose-500"
-          >
-            <span>Ask AI</span>
-            <span aria-hidden="true">→</span>
-          </Link>
-        </div>
-      </div>
+      {pathname !== "/transactions" &&
+        !pathname?.startsWith("/transactions/") && (
+          <div className="mt-auto flex-shrink-0 pt-4 pb-1">
+            <div className="rounded-2xl border border-rose-100 bg-rose-50/80 p-4 text-center shadow-2xs">
+              <div
+                aria-hidden="true"
+                className="mx-auto mb-3 h-20 w-20 rounded-full"
+                style={{
+                  background:
+                    "radial-gradient(circle, rgba(251,111,146,0.92) 0%, rgba(255,165,188,0.52) 44%, rgba(255,229,236,0) 74%)",
+                }}
+              />
+              <h4 className="text-[15px] font-bold text-[#10241a]">
+                AI Assistant
+              </h4>
+              <p className="mt-1 text-[11.5px] leading-snug text-slate-600">
+                Need help reaching your financial goals?
+              </p>
+              <Link
+                href="/ai-insight"
+                onClick={handleNavClick}
+                className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-400 px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_14px_rgba(251,113,133,0.28)] transition-colors hover:bg-rose-500"
+              >
+                <span>Ask AI</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </div>
+        )}
     </>
   );
 
