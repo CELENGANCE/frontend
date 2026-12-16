@@ -67,7 +67,7 @@ export default function OnboardingPage() {
       <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
         <form
           onSubmit={handleSubmit}
-          className="w-full max-w-2xl space-y-6 rounded-[28px] border border-slate-100 bg-white p-7 shadow-[0_22px_58px_rgba(20,51,38,0.06)] sm:p-10"
+          className="w-full max-w-2xl space-y-6 rounded-[28px] bg-white p-7 shadow-[0_22px_58px_rgba(20,51,38,0.06)] sm:p-10"
         >
           <div>
             <p className="text-sm font-semibold text-[#2d6a4f]">Financial onboarding</p>

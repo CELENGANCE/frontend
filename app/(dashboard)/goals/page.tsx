@@ -662,7 +662,7 @@ export default function GoalsCatalogPage() {
           {dataError}
         </p>
       )}
-      <section className="mt-7 rounded-[32px] border border-slate-100 bg-white/95 p-7 shadow-[0_20px_56px_rgba(20,51,38,0.05)] sm:p-10 md:p-12">
+      <section className="mt-7 rounded-[32px] bg-white/95 p-7 shadow-[0_20px_56px_rgba(20,51,38,0.05)] sm:p-10 md:p-12">
         {/* Centered Greeting Header with 2 Soft Pink Sparkles */}
         <div className="text-center">
           <div className="inline-flex items-center justify-center gap-3">
@@ -697,7 +697,7 @@ export default function GoalsCatalogPage() {
         {/* Balance Card (Left) + Stacked Action Buttons (Right) */}
         <div className="mt-9 flex flex-col items-stretch justify-between gap-5 sm:flex-row sm:items-center">
           {/* Left: Current Balance (Rupiah) */}
-          <div className="rounded-2xl border border-emerald-100/80 bg-emerald-50/70 px-6 py-4 shadow-[0_6px_18px_rgba(20,51,38,0.03)] sm:min-w-[300px]">
+          <div className="rounded-2xl bg-emerald-50/70 px-6 py-4 shadow-[0_6px_18px_rgba(20,51,38,0.03)] sm:min-w-[300px]">
             <p className="text-[13px] font-semibold text-[#54685d]">
               Current Balance (Rupiah)
             </p>
@@ -725,7 +725,7 @@ export default function GoalsCatalogPage() {
           </div>
         </div>
 
-        <section className="mt-8 rounded-[24px] border border-emerald-100 bg-emerald-50/55 p-5 sm:p-6">
+        <section className="mt-8 rounded-[24px] bg-emerald-50/55 p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-[17px] font-extrabold text-[#10241a]">
@@ -852,13 +852,13 @@ export default function GoalsCatalogPage() {
             filteredGoals.map((goal) => (
               <article
                 key={goal.id}
-                className="rounded-[22px] border border-slate-100 bg-white p-4 shadow-[0_10px_28px_rgba(20,51,38,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#cce4d2] hover:shadow-[0_16px_36px_rgba(20,51,38,0.09)]"
+                className="rounded-[22px] bg-white p-4 shadow-[0_10px_28px_rgba(20,51,38,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(20,51,38,0.09)]"
               >
                 <Link
                   href={`/goals/${goal.slug}`}
                   className="group flex items-center gap-4"
                 >
-                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-slate-100/80 bg-[#fbfcfb] p-1.5">
+                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-[#fbfcfb] p-1.5">
                     <Image
                       src={goal.imageUrl}
                       alt={goal.title}
@@ -966,7 +966,7 @@ export default function GoalsCatalogPage() {
         >
           <form
             onSubmit={handleGoalEditSubmit}
-            className="w-full max-w-md space-y-4 rounded-[28px] border border-slate-100 bg-white p-7 shadow-2xl"
+            className="w-full max-w-md space-y-4 rounded-[28px] bg-white p-7 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 id="edit-goal-title" className="text-lg font-extrabold text-[#0f2419]">
@@ -1046,7 +1046,7 @@ export default function GoalsCatalogPage() {
         >
           <form
             onSubmit={handleTransferSubmit}
-            className="w-full max-w-md space-y-4 rounded-[28px] border border-slate-100 bg-white p-7 shadow-2xl"
+            className="w-full max-w-md space-y-4 rounded-[28px] bg-white p-7 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 id="transfer-goal-title" className="text-lg font-extrabold text-[#0f2419]">
@@ -1136,7 +1136,7 @@ export default function GoalsCatalogPage() {
           aria-labelledby="goal-deposit-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f261b]/35 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-[28px] border border-slate-100 bg-white p-7 shadow-2xl">
+          <div className="w-full max-w-md rounded-[28px] bg-white p-7 shadow-2xl">
             <div className="flex items-center justify-between">
               <h2
                 id="goal-deposit-title"

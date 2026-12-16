@@ -696,7 +696,7 @@ export default function TransactionsPage() {
         {/* LEFT COLUMN: SUMMARY WIDGETS */}
         <aside className="space-y-3.5">
           {/* 1. Active Balance Card */}
-          <div className="flex items-center justify-between rounded-2xl border border-emerald-100/90 bg-emerald-50/70 px-4 py-4 shadow-[0_8px_22px_rgba(20,51,38,0.03)]">
+          <div className="flex items-center justify-between rounded-2xl bg-emerald-50/70 px-4 py-4 shadow-[0_8px_22px_rgba(20,51,38,0.03)]">
             <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center text-[#143326]">
                 <svg
@@ -757,7 +757,7 @@ export default function TransactionsPage() {
           </div>
 
           {/* 2. Monthly Income Card */}
-          <div className="flex items-stretch gap-3 rounded-[20px] border border-slate-100 bg-white px-4 py-4 shadow-[0_8px_24px_rgba(20,51,38,0.04)]">
+          <div className="flex items-stretch gap-3 rounded-[20px] bg-white px-4 py-4 shadow-[0_8px_24px_rgba(20,51,38,0.04)]">
             <span
               className="w-1 shrink-0 rounded-full bg-[#2d8a4e]"
               aria-hidden="true"
@@ -776,7 +776,7 @@ export default function TransactionsPage() {
           </div>
 
           {/* 3. Monthly Expenses Card */}
-          <div className="flex items-stretch gap-3 rounded-[20px] border border-slate-100 bg-white px-4 py-4 shadow-[0_8px_24px_rgba(20,51,38,0.04)]">
+          <div className="flex items-stretch gap-3 rounded-[20px] bg-white px-4 py-4 shadow-[0_8px_24px_rgba(20,51,38,0.04)]">
             <span
               className="w-1 shrink-0 rounded-full bg-[#fb6f92]"
               aria-hidden="true"
@@ -865,7 +865,7 @@ export default function TransactionsPage() {
           </div>
 
           {/* Recent Transactions Table Container */}
-          <div className="mt-4 rounded-[32px] border border-slate-100 bg-white p-6 shadow-[0_14px_40px_rgba(20,51,38,0.05)] sm:p-7">
+          <div className="mt-4 rounded-[32px] bg-white p-6 shadow-[0_14px_40px_rgba(20,51,38,0.05)] sm:p-7">
             <div className="flex items-center justify-between">
               <h2 className="text-[18px] font-extrabold text-[#10241a]">
                 Recent Transactions
@@ -981,7 +981,7 @@ export default function TransactionsPage() {
           aria-labelledby="add-transaction-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f261b]/35 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-[28px] border border-slate-100 bg-white p-7 shadow-2xl">
+          <div className="w-full max-w-md rounded-[28px] bg-white p-7 shadow-2xl">
             <div className="flex items-center justify-between">
               <h2
                 id="add-transaction-title"

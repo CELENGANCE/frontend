@@ -68,7 +68,7 @@ export default function HeroSection() {
   return (
     <section className="px-4 pb-16 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pb-24">
       <div className="mx-auto max-w-6xl">
-        <div className="relative overflow-hidden rounded-[32px] border border-white/90 bg-white/85 px-6 py-10 shadow-[0_24px_65px_rgba(20,51,38,0.06)] backdrop-blur-md sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+        <div className="relative overflow-hidden rounded-[32px] bg-white/85 px-6 py-10 shadow-[0_24px_65px_rgba(20,51,38,0.06)] backdrop-blur-md sm:px-10 sm:py-14 lg:px-14 lg:py-16">
           {/* Subtle decorative ambient blobs inside the hero card */}
           <div
             className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#d8f3dc]/35 blur-3xl"
@@ -143,7 +143,7 @@ export default function HeroSection() {
             <div className="lg:col-span-6">
               <div className="relative mx-auto flex min-h-[420px] max-w-[500px] flex-col items-center justify-center sm:min-h-[450px] sm:flex-row lg:justify-end">
                 {/* Main Card: Financial Health 82 */}
-                <div className="relative z-10 w-full max-w-[330px] rounded-[28px] border border-slate-100 bg-white p-6 shadow-[0_22px_54px_rgba(20,51,38,0.08)] sm:mr-4">
+                <div className="relative z-10 w-full max-w-[330px] rounded-[28px] bg-white p-6 shadow-[0_22px_54px_rgba(20,51,38,0.08)] sm:mr-4">
                   <p className="text-[12.5px] font-medium text-[#6e7d75]">
                     Financial Health
                   </p>
@@ -210,7 +210,7 @@ export default function HeroSection() {
                 </div>
 
                 {/* Floating Card 2 (Left-Center Overlap): Soft Pink AI Insight */}
-                <div className="z-20 mt-4 w-full rounded-[24px] border border-[#ffd7e2] bg-[#fff5f8]/95 p-4.5 shadow-[0_16px_38px_rgba(251,111,146,0.14)] backdrop-blur-md sm:absolute sm:left-0 sm:top-[36%] sm:mt-0 sm:w-[205px]">
+                <div className="z-20 mt-4 w-full rounded-[24px] bg-[#fff5f8]/95 p-4.5 shadow-[0_16px_38px_rgba(251,111,146,0.14)] backdrop-blur-md sm:absolute sm:left-0 sm:top-[36%] sm:mt-0 sm:w-[205px]">
                   <div className="flex items-center gap-2">
                     <span
                       className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#ffd0dc]"
@@ -237,7 +237,7 @@ export default function HeroSection() {
                 </div>
 
                 {/* Floating Card 3 (Bottom-Right Overlap): House Goal 60% */}
-                <div className="z-20 mt-4 w-full rounded-[22px] border border-slate-100 bg-white/95 px-4.5 py-3.5 shadow-[0_14px_34px_rgba(20,51,38,0.1)] backdrop-blur-md sm:absolute sm:bottom-2 sm:right-0 sm:mt-0 sm:w-[215px]">
+                <div className="z-20 mt-4 w-full rounded-[22px] bg-white/95 px-4.5 py-3.5 shadow-[0_14px_34px_rgba(20,51,38,0.1)] backdrop-blur-md sm:absolute sm:bottom-2 sm:right-0 sm:mt-0 sm:w-[215px]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[12.5px] font-bold text-[#11241a]">
                       House Goal

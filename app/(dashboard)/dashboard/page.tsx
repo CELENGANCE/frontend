@@ -492,7 +492,7 @@ export default function DashboardPage() {
         {/* Card 1 (Left): Stacked Soft-Sage Balance Card + Financial Health Score Card */}
         <div className="flex flex-col gap-3 lg:col-span-4">
           {/* Top Sub-Card: Soft Sage Balance */}
-          <div className="flex items-center justify-between rounded-[22px] border border-emerald-100/90 bg-emerald-50/70 px-5 py-4 shadow-[0_8px_24px_rgba(20,51,38,0.03)]">
+          <div className="flex items-center justify-between rounded-[22px] bg-emerald-50/70 px-5 py-4 shadow-[0_8px_24px_rgba(20,51,38,0.03)]">
             <div className="flex items-center gap-3">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg text-[#143326]">
                 <svg
@@ -553,7 +553,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Bottom Sub-Card: Financial Health Score */}
-          <div className="rounded-[22px] border border-slate-100 bg-white px-5 py-4 shadow-[0_10px_28px_rgba(20,51,38,0.04)]">
+          <div className="rounded-[22px] bg-white px-5 py-4 shadow-[0_10px_28px_rgba(20,51,38,0.04)]">
             <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#142a1e]">
               <svg
                 viewBox="0 0 24 24"
@@ -585,7 +585,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Card 2 (Middle): Total Goals Progress */}
-        <div className="flex flex-col justify-between rounded-[24px] border border-slate-100 bg-white p-5 shadow-[0_10px_28px_rgba(20,51,38,0.04)] lg:col-span-4">
+        <div className="flex flex-col justify-between rounded-[24px] bg-white p-5 shadow-[0_10px_28px_rgba(20,51,38,0.04)] lg:col-span-4">
           <div>
             <div className="flex items-center gap-2 text-[13.5px] font-bold text-[#142a1e]">
               <svg
@@ -643,7 +643,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Card 3 (Right): AI entry point */}
-        <div className="flex flex-col justify-between rounded-[24px] border border-rose-100 bg-rose-50/80 p-5 shadow-[0_10px_28px_rgba(251,111,146,0.08)] lg:col-span-4">
+        <div className="flex flex-col justify-between rounded-[24px] bg-rose-50/80 p-5 shadow-[0_10px_28px_rgba(251,111,146,0.08)] lg:col-span-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#fb6f92]">
               <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white text-[10px] text-[#fb6f92] shadow-2xs">
@@ -677,7 +677,7 @@ export default function DashboardPage() {
         {metricCards.map((card) => (
           <div
             key={card.id}
-            className="flex items-stretch gap-3.5 rounded-[22px] border border-slate-100 bg-white px-5 py-4 shadow-[0_10px_26px_rgba(20,51,38,0.04)]"
+            className="flex items-stretch gap-3.5 rounded-[22px] bg-white px-5 py-4 shadow-[0_10px_26px_rgba(20,51,38,0.04)]"
           >
             <span
               className={`w-1 shrink-0 rounded-full ${card.barColor}`}
@@ -706,7 +706,7 @@ export default function DashboardPage() {
         className="mt-5 grid scroll-mt-10 grid-cols-1 gap-5 lg:grid-cols-12"
       >
         {/* Left Column: Expense Breakdown */}
-        <div className="rounded-[26px] border border-slate-100 bg-white p-6 shadow-[0_12px_36px_rgba(20,51,38,0.05)] lg:col-span-7">
+        <div className="rounded-[26px] bg-white p-6 shadow-[0_12px_36px_rgba(20,51,38,0.05)] lg:col-span-7">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[18px] font-extrabold text-[#10241a]">
               Expense Breakdown
@@ -761,7 +761,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Right Column: Recent Transactions */}
-        <div className="rounded-[26px] border border-slate-100 bg-white p-6 shadow-[0_12px_36px_rgba(20,51,38,0.05)] lg:col-span-5">
+        <div className="rounded-[26px] bg-white p-6 shadow-[0_12px_36px_rgba(20,51,38,0.05)] lg:col-span-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[18px] font-extrabold text-[#10241a]">
               Recent Transactions
@@ -821,7 +821,7 @@ export default function DashboardPage() {
 
       {/* ROW 4: BOTTOM MOTIVATION BANNER */}
       <section className="mt-5">
-        <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-rose-100 bg-rose-50/60 p-5 shadow-[0_10px_28px_rgba(251,111,146,0.06)] sm:flex-row sm:items-center sm:px-7">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-3xl bg-rose-50/60 p-5 shadow-[0_10px_28px_rgba(251,111,146,0.06)] sm:flex-row sm:items-center sm:px-7">
           <div className="flex items-center gap-4">
             <span
               className="h-11 w-11 shrink-0 rounded-full bg-white shadow-2xs"

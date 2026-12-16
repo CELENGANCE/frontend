@@ -130,8 +130,6 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function Sidebar({
-  className = "",
-  autoHide = true,
   onClose,
 }: SidebarProps) {
   const pathname = usePathname();
@@ -156,7 +154,7 @@ export function Sidebar({
   };
 
   const handleNavClick = () => {
-    if (autoHide) setIsOpen(false);
+    setIsOpen(false);
     onClose?.();
   };
 
@@ -221,7 +219,7 @@ export function Sidebar({
       {pathname !== "/transactions" &&
         !pathname?.startsWith("/transactions/") && (
           <div className="mt-auto flex-shrink-0 pt-4 pb-1">
-            <div className="rounded-2xl border border-rose-100 bg-rose-50/80 p-4 text-center shadow-2xs">
+            <div className="rounded-2xl bg-rose-50/80 p-4 text-center shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
               <div
                 aria-hidden="true"
                 className="mx-auto mb-3 h-20 w-20 rounded-full"
@@ -250,23 +248,13 @@ export function Sidebar({
     </>
   );
 
-  if (!autoHide) {
-    return (
-      <aside
-        className={`sticky top-0 z-40 flex h-screen max-h-screen w-64 min-w-[256px] select-none flex-col justify-between overflow-y-auto border-r border-slate-100 bg-white px-4 py-6 ${className}`}
-      >
-        {sidebarContent}
-      </aside>
-    );
-  }
-
   return (
     <>
       {/* Invisible 20px Left-Edge Hover Trigger Zone (No Floating Hamburger Button) */}
       <div
         aria-hidden="true"
         onMouseEnter={openSidebar}
-        className="fixed bottom-0 left-0 top-0 z-40 w-[20px]"
+        className="fixed left-0 top-0 z-40 h-screen w-5"
       />
 
       {/* Subtle Dimmer Backdrop When Hover-Peek Drawer Is Open */}
@@ -284,9 +272,9 @@ export function Sidebar({
       <aside
         onMouseEnter={openSidebar}
         onMouseLeave={scheduleClose}
-        className={`fixed bottom-0 left-0 top-0 z-50 flex h-screen max-h-screen w-[252px] select-none flex-col justify-between overflow-y-auto border-r border-slate-100 bg-white px-4 py-6 shadow-xl transition-transform duration-300 ease-in-out ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        } ${className}`}
+        className={`fixed left-0 top-0 z-50 flex h-screen max-h-screen w-[252px] select-none flex-col justify-between overflow-y-auto border-r border-slate-100 bg-white px-4 py-6 transition-transform duration-300 ease-in-out ${
+          isOpen ? "translate-x-0 shadow-xl" : "-translate-x-full"
+        }`}
       >
         {sidebarContent}
       </aside>

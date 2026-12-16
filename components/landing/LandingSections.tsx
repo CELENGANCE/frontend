@@ -47,7 +47,7 @@ const steps = [
       "Sistem mengevaluasi rasio pemasukan, pengeluaran, serta Financial Health Score kamu secara otomatis.",
     accent: "blush",
     preview: (
-      <div className="mt-6 flex items-center justify-between rounded-2xl border border-[#ffe0e8] bg-[#fff5f8] px-4 py-2.5">
+      <div className="mt-6 flex items-center justify-between rounded-2xl bg-[#fff5f8] px-4 py-2.5">
         <span className="text-[12px] font-medium text-[#6f5a60]">
           Health Score
         </span>
@@ -81,7 +81,7 @@ const steps = [
       "Pantau perkembangan tabungan secara real-time lengkap dengan misi menabung harian dari AI Assistant.",
     accent: "sage",
     preview: (
-      <div className="mt-6 flex items-center justify-between rounded-2xl border border-[#d8f3dc] bg-[#f1faf3] px-4 py-2.5">
+      <div className="mt-6 flex items-center justify-between rounded-2xl bg-[#f1faf3] px-4 py-2.5">
         <span className="text-[12px] font-semibold text-[#1b4332]">
           ✦ Daily Mission
         </span>
@@ -183,7 +183,7 @@ export default function LandingSections() {
             {/* Right: 2 Value Cards */}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-6">
               {/* Value Card 1 — Sage Green */}
-              <div className="flex flex-col justify-between rounded-[28px] border border-[#d8f3dc] bg-[#f0f7f4] p-7 shadow-[0_14px_38px_rgba(27,67,50,0.05)] transition-transform duration-200 hover:-translate-y-1">
+              <div className="flex flex-col justify-between rounded-[28px] bg-[#f0f7f4] p-7 shadow-[0_14px_38px_rgba(27,67,50,0.05)] transition-transform duration-200 hover:-translate-y-1">
                 <div>
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#d8f3dc] text-[#1b4332]">
                     <svg
@@ -211,7 +211,7 @@ export default function LandingSections() {
                   </p>
                 </div>
 
-                <div className="mt-6 rounded-2xl bg-white/85 p-3.5 border border-white">
+                <div className="mt-6 rounded-2xl bg-white/85 p-3.5 shadow-[0_4px_14px_rgba(20,51,38,0.03)]">
                   <div className="flex items-center justify-between text-[11.5px] font-semibold">
                     <span className="text-[#5c6d64]">Monthly Consistency</span>
                     <span className="text-[#1b4332]">88%</span>
@@ -223,7 +223,7 @@ export default function LandingSections() {
               </div>
 
               {/* Value Card 2 — Soft Blush Pink */}
-              <div className="flex flex-col justify-between rounded-[28px] border border-[#ffd8e2] bg-[#fff3f6] p-7 shadow-[0_14px_38px_rgba(251,111,146,0.07)] transition-transform duration-200 hover:-translate-y-1">
+              <div className="flex flex-col justify-between rounded-[28px] bg-[#fff3f6] p-7 shadow-[0_14px_38px_rgba(251,111,146,0.07)] transition-transform duration-200 hover:-translate-y-1">
                 <div>
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ffe5ec] text-[#fb6f92]">
                     <svg
@@ -248,7 +248,7 @@ export default function LandingSections() {
                   </p>
                 </div>
 
-                <div className="mt-6 rounded-2xl border border-[#ffdce6] bg-white/85 p-3.5">
+                <div className="mt-6 rounded-2xl bg-white/85 p-3.5 shadow-[0_4px_14px_rgba(251,111,146,0.05)]">
                   <p className="text-[11px] font-semibold text-[#fb6f92]">
                     ✦ Smart Tip
                   </p>
@@ -285,7 +285,7 @@ export default function LandingSections() {
             {steps.map((item) => (
               <div
                 key={item.step}
-                className="flex flex-col justify-between rounded-[28px] border border-slate-100 bg-white/95 p-8 shadow-[0_14px_40px_rgba(20,51,38,0.05)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_20px_48px_rgba(20,51,38,0.08)]"
+                className="flex flex-col justify-between rounded-[28px] bg-white/95 p-8 shadow-[0_14px_40px_rgba(20,51,38,0.05)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_20px_48px_rgba(20,51,38,0.08)]"
               >
                 <div>
                   <div className="flex items-center justify-between">
@@ -345,7 +345,7 @@ export default function LandingSections() {
 
           <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Bento Card 1: Smart Goal Tracking (Sage Tint) */}
-            <div className="rounded-[30px] border border-[#d8f3dc] bg-[#f0f7f4] p-8 shadow-[0_14px_40px_rgba(20,51,38,0.05)] lg:col-span-7">
+            <div className="rounded-[30px] bg-[#f0f7f4] p-8 shadow-[0_14px_40px_rgba(20,51,38,0.05)] lg:col-span-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="inline-flex rounded-full bg-[#d8f3dc] px-3.5 py-1 text-[11.5px] font-bold text-[#1b4332]">
@@ -380,7 +380,7 @@ export default function LandingSections() {
                 {goalPreviewItems.map((goal) => (
                   <div
                     key={goal.title}
-                    className="rounded-2xl border border-white/90 bg-white/90 p-4 shadow-[0_4px_14px_rgba(20,51,38,0.03)]"
+                    className="rounded-2xl bg-white/90 p-4 shadow-[0_4px_14px_rgba(20,51,38,0.03)]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[13.5px] font-bold text-[#11251b]">
@@ -410,7 +410,7 @@ export default function LandingSections() {
             {/* Bento Card 2: 24/7 AI Financial Assistant (Soft Blush Pink, #ai-insight) */}
             <div
               id="ai-insight"
-              className="flex scroll-mt-28 flex-col justify-between rounded-[30px] border border-[#ffd8e2] bg-[#fff0f3] p-8 shadow-[0_14px_40px_rgba(251,111,146,0.08)] lg:col-span-5"
+              className="flex scroll-mt-28 flex-col justify-between rounded-[30px] bg-[#fff0f3] p-8 shadow-[0_14px_40px_rgba(251,111,146,0.08)] lg:col-span-5"
             >
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ffe5ec] px-3.5 py-1 text-[11.5px] font-bold text-[#d6456b]">
@@ -426,7 +426,7 @@ export default function LandingSections() {
               </div>
 
               {/* Mini Conversational Preview */}
-              <div className="mt-6 space-y-3 rounded-3xl border border-[#ffe0e8] bg-white/85 p-4.5 backdrop-blur-xs">
+              <div className="mt-6 space-y-3 rounded-3xl bg-white/85 p-4.5 shadow-[0_4px_16px_rgba(251,111,146,0.06)] backdrop-blur-xs">
                 <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-[#ffe5ec] px-4 py-2.5 text-[12.5px] font-medium text-[#5a2134]">
                   Why did my food spending increase this week?
                 </div>
@@ -452,7 +452,7 @@ export default function LandingSections() {
             </div>
 
             {/* Bento Card 3: Automated Expense Breakdown (Clean White + Donut SVG) */}
-            <div className="rounded-[30px] border border-slate-100 bg-white p-8 shadow-[0_14px_40px_rgba(20,51,38,0.05)] lg:col-span-5">
+            <div className="rounded-[30px] bg-white p-8 shadow-[0_14px_40px_rgba(20,51,38,0.05)] lg:col-span-5">
               <span className="inline-flex rounded-full bg-[#f0f7f4] px-3.5 py-1 text-[11.5px] font-bold text-[#2d6a4f]">
                 Smart Categorization
               </span>
@@ -557,7 +557,7 @@ export default function LandingSections() {
             </div>
 
             {/* Bento Card 4: Financial Health Scoring (Clean White + Sage Glow) */}
-            <div className="relative overflow-hidden rounded-[30px] border border-slate-100 bg-white p-8 shadow-[0_14px_40px_rgba(20,51,38,0.05)] lg:col-span-7">
+            <div className="relative overflow-hidden rounded-[30px] bg-white p-8 shadow-[0_14px_40px_rgba(20,51,38,0.05)] lg:col-span-7">
               <div
                 className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#d8f3dc]/45 blur-3xl"
                 aria-hidden="true"
@@ -597,7 +597,7 @@ export default function LandingSections() {
                 ].map((metric) => (
                   <div
                     key={metric.label}
-                    className="rounded-2xl border border-slate-100 bg-[#f9fbfa] p-4"
+                    className="rounded-2xl bg-[#f9fbfa] p-4 shadow-[0_4px_14px_rgba(20,51,38,0.02)]"
                   >
                     <p className="text-[11.5px] font-medium text-[#6f7e76]">
                       {metric.label}
@@ -622,7 +622,7 @@ export default function LandingSections() {
       {/* SECTION 5A: PRE-FOOTER CTA BANNER */}
       <section className="px-4 pb-20 pt-8 sm:px-6 lg:px-8 lg:pb-24">
         <div className="mx-auto max-w-6xl">
-          <div className="relative overflow-hidden rounded-[32px] border border-white/95 bg-gradient-to-br from-[#eaf7ed] via-[#fcfdfc] to-[#ffedf2] px-7 py-14 text-center shadow-[0_22px_60px_rgba(20,51,38,0.06)] sm:px-14 sm:py-16">
+          <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#eaf7ed] via-[#fcfdfc] to-[#ffedf2] px-7 py-14 text-center shadow-[0_22px_60px_rgba(20,51,38,0.06)] sm:px-14 sm:py-16">
             <div
               className="pointer-events-none absolute -left-20 -top-20 h-60 w-60 rounded-full bg-[#d8f3dc]/55 blur-3xl"
               aria-hidden="true"

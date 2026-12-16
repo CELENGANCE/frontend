@@ -72,7 +72,7 @@ export default function AddNewGoalPage() {
             <div className="grid grid-cols-1 items-center gap-10">
               {/* Left Column: Clean White Form Card */}
               <div className="mx-auto w-full max-w-xl">
-                <div className="rounded-[28px] border border-slate-100 bg-white/95 p-8 shadow-[0_22px_58px_rgba(20,51,38,0.06)] md:p-10">
+                <div className="rounded-[28px] bg-white/95 p-8 shadow-[0_22px_58px_rgba(20,51,38,0.06)] md:p-10">
                   <div className="space-y-5">
                     <div>
                       <label

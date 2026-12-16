@@ -60,7 +60,7 @@ export default function TermsAndConditions() {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="mt-4 flex w-full items-center gap-4 rounded-2xl border border-slate-100 bg-white p-4 text-left transition hover:border-[#c9d3cc] hover:bg-[#f8faf8]"
+          className="mt-4 flex w-full items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition hover:bg-[#f8faf8]"
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e8efeb] text-lg text-[#1b4332]" aria-hidden="true">
             §

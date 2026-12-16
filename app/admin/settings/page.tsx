@@ -151,7 +151,7 @@ export default function AdminSettingsPage() {
         </div>
 
         {/* Main Clean White Container Card */}
-        <div className="rounded-[32px] border border-slate-100 bg-white p-8 shadow-sm md:p-10">
+        <div className="rounded-[32px] bg-white p-8 shadow-sm md:p-10">
           {/* 2 Simple Pill Tabs */}
           <div
             role="tablist"
@@ -505,7 +505,7 @@ export default function AdminSettingsPage() {
 
                   <div className="mt-4 space-y-3.5">
                     {/* Toggle 1 */}
-                    <div className="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-[#f9fbf9] px-5 py-4">
+                    <div className="flex items-center justify-between gap-4 rounded-2xl bg-[#f9fbf9] px-5 py-4 shadow-[0_4px_20px_rgba(0,0,0,0.02)]">
                       <div>
                         <p className="text-sm font-semibold text-slate-800">
                           Critical System Error Alerts
@@ -538,7 +538,7 @@ export default function AdminSettingsPage() {
                     </div>
 
                     {/* Toggle 2 */}
-                    <div className="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-[#f9fbf9] px-5 py-4">
+                    <div className="flex items-center justify-between gap-4 rounded-2xl bg-[#f9fbf9] px-5 py-4 shadow-[0_4px_20px_rgba(0,0,0,0.02)]">
                       <div>
                         <p className="text-sm font-semibold text-slate-800">
                           New User Registration Digest

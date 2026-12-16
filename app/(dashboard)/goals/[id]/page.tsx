@@ -332,7 +332,7 @@ export default function GoalProgressDetailPage() {
       </header>
 
       {/* MAIN WHITE CONTAINER CARD */}
-      <section className="mt-7 rounded-[32px] border border-slate-100 bg-white/95 p-6 shadow-[0_20px_56px_rgba(20,51,38,0.05)] sm:p-9">
+      <section className="mt-7 rounded-[32px] bg-white/95 p-6 shadow-[0_20px_56px_rgba(20,51,38,0.05)] sm:p-9">
         {/* Subtle Back Breadcrumb */}
         <div className="mb-5 flex items-center justify-between">
           <Link
@@ -352,7 +352,7 @@ export default function GoalProgressDetailPage() {
           {/* LEFT COLUMN: PRODUCT INFO + SAVINGS PROGRESS */}
           <div className="flex flex-col justify-between lg:col-span-6">
             {/* Product Summary Card */}
-            <div className="flex flex-col items-center gap-6 rounded-[26px] border border-slate-100 bg-white p-6 shadow-[0_12px_34px_rgba(20,51,38,0.05)] sm:flex-row">
+            <div className="flex flex-col items-center gap-6 rounded-[26px] bg-white p-6 shadow-[0_12px_34px_rgba(20,51,38,0.05)] sm:flex-row">
               <div className="relative h-44 w-44 shrink-0 overflow-hidden rounded-2xl bg-[#fbfcfb] p-2">
                 <Image
                   src={goal.imageUrl}
@@ -386,7 +386,7 @@ export default function GoalProgressDetailPage() {
 
             {/* Savings Progress Sub-Card */}
             <div className="mt-5">
-              <div className="rounded-[22px] border border-slate-100 bg-white px-6 py-5 shadow-[0_10px_28px_rgba(20,51,38,0.04)]">
+              <div className="rounded-[22px] bg-white px-6 py-5 shadow-[0_10px_28px_rgba(20,51,38,0.04)]">
                 <div className="flex items-center justify-between">
                   <span className="text-[17px] font-bold text-[#415048]">
                     Savings Progress
@@ -421,7 +421,7 @@ export default function GoalProgressDetailPage() {
           {/* RIGHT COLUMN: 2 STACKED COMPANION CARDS */}
           <div className="flex flex-col gap-5 lg:col-span-6">
             {/* Top Card: Saving Tips */}
-            <div className="rounded-[24px] border border-rose-100/80 bg-rose-50/35 p-6 shadow-[0_10px_28px_rgba(20,51,38,0.04)]">
+            <div className="rounded-[24px] bg-rose-50/35 p-6 shadow-[0_10px_28px_rgba(20,51,38,0.04)]">
               <div className="flex items-center gap-2.5 text-[#5e3841]">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#8e5c67] text-[#5e3841]">
                   <svg
@@ -466,7 +466,7 @@ export default function GoalProgressDetailPage() {
             </div>
 
             {/* Target date and required saving pace */}
-            <div className="rounded-[24px] border border-emerald-100/80 bg-emerald-50/60 p-5 shadow-[0_10px_28px_rgba(20,51,38,0.04)]">
+            <div className="rounded-[24px] bg-emerald-50/60 p-5 shadow-[0_10px_28px_rgba(20,51,38,0.04)]">
               <h2 className="text-[14.5px] font-bold text-[#162d21]">
                 Target timeline
               </h2>
@@ -502,7 +502,7 @@ export default function GoalProgressDetailPage() {
         </div>
 
         {/* BOTTOM ROW: SAVINGS CONTRIBUTIONS TABLE */}
-        <div className="mt-7 rounded-[24px] border border-slate-200/80 bg-white p-6">
+        <div className="mt-7 rounded-[24px] bg-white p-6 shadow-[0_10px_28px_rgba(20,51,38,0.04)]">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[16px] font-bold text-[#142a1e]">Savings</h2>
 

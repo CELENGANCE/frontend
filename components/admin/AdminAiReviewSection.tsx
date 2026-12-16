@@ -181,7 +181,7 @@ export default function AdminAiReviewSection() {
           ].map((item) => (
             <div
               key={item.label}
-              className="rounded-2xl border border-slate-100 bg-white px-5 py-4 shadow-sm"
+              className="rounded-2xl bg-white px-5 py-4 shadow-sm"
             >
               <p className="text-xs font-semibold text-[#7b8a82]">{item.label}</p>
               <p className="mt-1 text-2xl font-extrabold text-[#1b4332]">
@@ -191,7 +191,7 @@ export default function AdminAiReviewSection() {
           ))}
         </div>
 
-        <div className="mt-4 rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+        <div className="mt-4 rounded-[28px] bg-white p-5 shadow-sm sm:p-6">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] border-collapse text-left">
               <thead>
@@ -357,7 +357,7 @@ export default function AdminAiReviewSection() {
           )}
         </div>
 
-        <aside className="mt-4 rounded-2xl border border-[#f0e2d9] bg-[#fffaf7] px-5 py-4 text-xs leading-relaxed text-[#756d68]">
+        <aside className="mt-4 rounded-2xl bg-[#fffaf7] px-5 py-4 text-xs leading-relaxed text-[#756d68] shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
           <strong className="text-[#805c50]">Catatan privasi</strong>
           <p className="mt-1">
             Antrean menampilkan persentase, bulan alokasi, dan alasan metode secara

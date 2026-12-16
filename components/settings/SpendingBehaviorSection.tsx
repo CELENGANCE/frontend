@@ -168,7 +168,7 @@ export default function SpendingBehaviorSection() {
       ) : editing ? (
         <form
           onSubmit={saveProfile}
-          className="grid gap-5 rounded-2xl border border-slate-100 bg-[#f8faf8] p-5 sm:grid-cols-2 sm:p-6"
+          className="grid gap-5 rounded-2xl bg-[#f8faf8] p-5 sm:grid-cols-2 sm:p-6"
         >
           <label className="text-sm font-semibold text-slate-700">
             Monthly Income (Rp)
@@ -250,7 +250,7 @@ export default function SpendingBehaviorSection() {
           </div>
         </form>
       ) : profile ? (
-        <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white px-5 shadow-sm">
+        <div className="divide-y divide-slate-100 rounded-2xl bg-white px-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 py-4">
             <span className="text-sm text-slate-500">Monthly Income</span>
             <strong className="text-sm text-[#173c2b]">

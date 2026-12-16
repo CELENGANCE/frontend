@@ -346,7 +346,7 @@ export default function AiInsightPage() {
       {/* Main Content Area: Empty State vs Active Conversation */}
       {activeSection === "insight" ? (
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
-          <section className="rounded-[28px] border border-rose-100 bg-white p-6 shadow-[0_12px_34px_rgba(251,111,146,0.08)] sm:p-8">
+          <section className="rounded-[28px] bg-white p-6 shadow-[0_12px_34px_rgba(251,111,146,0.08)] sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h1 className="text-2xl font-extrabold tracking-tight text-[#173c2b]">
@@ -403,21 +403,21 @@ export default function AiInsightPage() {
                   )}
                 </article>
 
-                <article className="rounded-2xl border border-slate-100 p-5">
+                <article className="rounded-2xl bg-[#fafcfa] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
                   <h2 className="font-bold text-[#1b4332]">Goal Analysis</h2>
                   <p className="mt-2 text-sm leading-relaxed text-slate-600">
                     {insightText.goal_analysis || "Analisis tujuan keuangan belum tersedia."}
                   </p>
                 </article>
 
-                <article className="rounded-2xl border border-slate-100 p-5">
+                <article className="rounded-2xl bg-[#fafcfa] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
                   <h2 className="font-bold text-[#1b4332]">Analisis Perilaku Belanja</h2>
                   <p className="mt-2 text-sm leading-relaxed text-slate-600">
                     {insightText.habit_analysis || "Data kebiasaan belanja belum cukup untuk dianalisis."}
                   </p>
                 </article>
 
-                <article className="rounded-2xl border border-slate-100 p-5">
+                <article className="rounded-2xl bg-[#fafcfa] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
                   <h2 className="font-bold text-[#1b4332]">Financial Health</h2>
                   {financialHealth ? (
                     <>
@@ -433,7 +433,7 @@ export default function AiInsightPage() {
                   )}
                 </article>
 
-                <article className="rounded-2xl border border-slate-100 p-5">
+                <article className="rounded-2xl bg-[#fafcfa] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
                   <h2 className="font-bold text-[#1b4332]">Financial Personality</h2>
                   {personality ? (
                     <>
@@ -460,7 +460,7 @@ export default function AiInsightPage() {
                   </p>
                 </article>
 
-                <article className="rounded-2xl border border-slate-100 p-5 md:col-span-2">
+                <article className="rounded-2xl bg-[#fafcfa] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] md:col-span-2">
                   <h2 className="font-bold text-[#1b4332]">Rekomendasi</h2>
                   {insightText.recommendations?.length ? (
                     <ul className="mt-3 space-y-2">

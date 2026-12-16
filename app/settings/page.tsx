@@ -183,7 +183,7 @@ export default function SettingsPage() {
           )}
 
           {/* White Card Container */}
-          <div className="bg-white rounded-[32px] p-6 sm:p-10 lg:p-12 shadow-sm border border-slate-100">
+          <div className="bg-white rounded-[32px] p-6 sm:p-10 lg:p-12 shadow-sm">
             {!isClient ? (
               <div className="space-y-6 animate-pulse py-4">
                 <div className="flex gap-2 border-b border-slate-100 pb-6">
@@ -268,7 +268,7 @@ export default function SettingsPage() {
                     </p>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 p-6 rounded-2xl bg-[#f8faf8] border border-slate-100">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 p-6 rounded-2xl bg-[#f8faf8]">
                     <div className="h-20 w-20 shrink-0 rounded-full bg-[#1b4332] text-2xl font-extrabold text-white flex items-center justify-center ring-4 ring-[#d8f3dc]">
                       {(firstName[0] || "U").toUpperCase()}
                     </div>
@@ -522,7 +522,7 @@ export default function SettingsPage() {
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-[#f8faf8] mt-6 sm:mt-0">
+                    <div className="flex items-center justify-between p-4 rounded-xl bg-[#f8faf8] mt-6 sm:mt-0">
                       <div>
                         <p className="text-xs font-bold text-slate-800">Auto-Reserve Payday</p>
                         <p className="text-[11px] text-slate-500 mt-0.5">
@@ -558,7 +558,7 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Soft Pink Special AI Box */}
-                  <div className="bg-rose-50/70 border border-rose-100 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+                  <div className="bg-rose-50/70 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
                     <div className="flex items-center gap-2.5">
                       <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-[#fb6f92] shadow-2xs font-bold text-xs">
                         ✦
@@ -680,7 +680,7 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Password Change Fields */}
-                  <div className="space-y-4 p-6 rounded-2xl bg-[#f8faf8] border border-slate-100">
+                  <div className="space-y-4 p-6 rounded-2xl bg-[#f8faf8]">
                     <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                       Ubah Password
                     </h3>
@@ -745,7 +745,7 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Two-Factor Authentication */}
-                  <div className="p-6 rounded-2xl border border-slate-200/80 bg-white flex items-center justify-between">
+                  <div className="p-6 rounded-2xl bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex items-center justify-between">
                     <div>
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-bold text-slate-900">Two-Factor Authentication (2FA)</p>
@@ -774,7 +774,7 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Connected Accounts */}
-                  <div className="p-6 rounded-2xl border border-slate-200/80 bg-white space-y-4">
+                  <div className="p-6 rounded-2xl bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-4">
                     <p className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                       Akun Terhubung
                     </p>

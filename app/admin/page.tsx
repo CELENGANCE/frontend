@@ -1,6 +1,7 @@
 "use client";
 
 import React, { FormEvent, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import UserActivityBarChart, {
   DailyActivityPoint,
 } from "@/components/admin/UserActivityBarChart";
@@ -397,110 +398,37 @@ export default function AdminDashboardPage() {
       id: "total-users",
       label: "Total Users",
       value: String(totalUsersCount),
-      icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-          <circle cx="10" cy="7" r="4" />
-          <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-        </svg>
-      ),
+      iconSrc: "/images/icon admin1.svg",
     },
     {
       id: "active-users",
       label: "Active Users",
       value: String(activeUsersCount),
-      icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m5 12 4 4L19 6" />
-          <circle cx="12" cy="12" r="9" />
-        </svg>
-      ),
+      iconSrc: "/images/icon admin2.svg",
     },
     {
       id: "active-today",
       label: "Active Today",
       value: String(activeToday),
-      icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M3 12h4l3-8 4 16 3-8h4" />
-        </svg>
-      ),
+      iconSrc: "/images/icon admin3.svg",
     },
     {
       id: "active-savings-plans",
       label: "Active Savings Plans",
       value: String(activeSavingsPlan),
-      icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M8 12h8M12 8v8" />
-        </svg>
-      ),
+      iconSrc: "/images/icon admin4.svg",
     },
     {
       id: "pending-ai-reviews",
       label: "Pending AI Reviews",
       value: String(aiReviewPending),
-      icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 8v4l3 2" />
-          <circle cx="12" cy="12" r="9" />
-        </svg>
-      ),
+      iconSrc: "/images/icon admin5.svg",
     },
     {
       id: "goals-achieved",
       label: "Goals Achieved",
       value: `${goalsAchievedPct}%`,
-      icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <circle cx="12" cy="12" r="5" />
-          <circle cx="12" cy="12" r="1" />
-        </svg>
-      ),
+      iconSrc: "/images/icon admin6.svg",
     },
   ];
 
@@ -585,10 +513,16 @@ export default function AdminDashboardPage() {
         {kpiCards.map((card) => (
           <div
             key={card.id}
-            className="flex items-center gap-4 rounded-2xl border border-emerald-100/80 bg-emerald-50/50 p-5 shadow-[0_8px_24px_rgba(20,51,38,0.03)] transition-shadow hover:shadow-[0_12px_28px_rgba(20,51,38,0.06)]"
+            className="flex items-center gap-4 rounded-2xl border-0 bg-gradient-to-r from-[#f7fcf8] via-[#eef9f1] to-[#e4f4e8] p-5 shadow-[0_6px_24px_rgba(27,67,50,0.03)] transition-shadow hover:shadow-[0_12px_28px_rgba(20,51,38,0.06)]"
           >
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/85 text-[#0f261b] shadow-2xs">
-              {card.icon}
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center">
+              <Image
+                src={card.iconSrc}
+                alt={card.label}
+                width={40}
+                height={40}
+                className="h-10 w-10 object-contain"
+              />
             </div>
             <div>
               <p className="text-[12px] font-semibold text-[#2d8a4e]">
@@ -605,7 +539,7 @@ export default function AdminDashboardPage() {
       {/* SECTION 2: USER ACTIVITY BAR CHART & NEWEST ACTIVITIES */}
       <section className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left: User Activity (The past 7 days) */}
-        <div className="rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm lg:col-span-7">
+        <div className="rounded-[28px] bg-white p-6 shadow-sm lg:col-span-7">
           <div className="flex items-baseline gap-2.5">
             <h2 className="text-[17px] font-extrabold text-[#10241a]">
               User Activity
@@ -619,7 +553,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Right: Newest Activities */}
-        <div className="rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm lg:col-span-5">
+        <div className="rounded-[28px] bg-white p-6 shadow-sm lg:col-span-5">
           <h2 className="text-[17px] font-extrabold text-[#10241a]">
             Newest Activities
           </h2>
@@ -704,7 +638,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Users Table Card */}
-        <div className="mt-4 rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+        <div className="mt-4 rounded-[28px] bg-white p-5 shadow-sm sm:p-6">
           <div className="overflow-x-auto">
             <div className="min-w-[620px]">
               {/* Soft Grey Header Bar */}
@@ -818,7 +752,7 @@ export default function AdminDashboardPage() {
           {aiMonitorCards.map((card) => (
             <div
               key={card.id}
-              className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm"
+              className="flex items-center gap-4 rounded-2xl bg-white p-5 shadow-sm"
             >
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-[#9e3b4e]">
                 {card.icon}
@@ -848,10 +782,10 @@ export default function AdminDashboardPage() {
           {/* Left: Admin Announcement Form */}
           <form
             onSubmit={handleSendAnnouncement}
-            className="flex flex-col justify-between rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm"
+            className="flex flex-col justify-between rounded-[28px] bg-white p-6 shadow-sm"
           >
             <div>
-              <div className="rounded-xl border border-emerald-100 bg-emerald-50/75 px-4 py-2.5 text-center text-xs font-bold text-[#1b4332]">
+              <div className="rounded-xl bg-emerald-50/75 px-4 py-2.5 text-center text-xs font-bold text-[#1b4332]">
                 Admin Announcement
               </div>
 
@@ -907,7 +841,7 @@ export default function AdminDashboardPage() {
           </form>
 
           {/* Right: Notification History (Real-Time Updates) */}
-          <div className="flex min-h-[320px] flex-col rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm">
+          <div className="flex min-h-[320px] flex-col rounded-[28px] bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <h3 className="text-[15px] font-extrabold text-[#10241a]">
                 Notification History
@@ -947,7 +881,7 @@ export default function AdminDashboardPage() {
                 {notificationHistory.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-2xl border border-slate-100 bg-[#f9fbf9] p-4"
+                    className="rounded-2xl bg-[#f9fbf9] p-4 shadow-[0_4px_20px_rgba(0,0,0,0.02)]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <p className="text-[13.5px] font-bold text-[#10241a]">
@@ -979,7 +913,7 @@ export default function AdminDashboardPage() {
 
         <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Left: Service Status */}
-          <div className="rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm">
+          <div className="rounded-[28px] bg-white p-6 shadow-sm">
             <h3 className="text-[15.5px] font-extrabold text-[#10241a]">
               Service Status
             </h3>
@@ -1005,7 +939,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Right: Log and Backup */}
-          <div className="rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm">
+          <div className="rounded-[28px] bg-white p-6 shadow-sm">
             <h3 className="text-[15.5px] font-extrabold text-[#10241a]">
               Log and Backup
             </h3>
