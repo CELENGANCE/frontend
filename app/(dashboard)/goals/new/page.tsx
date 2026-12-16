@@ -4,76 +4,22 @@ import React, { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import OnboardingNavbar from "@/components/onboarding/OnboardingNavbar";
-import { goalsApi } from "@/services/api";
-import {
-  DEFAULT_GOAL_IMAGE,
-  INITIAL_GOALS,
-  saveCustomGoal,
-  slugifyGoalTitle,
-} from "@/data/goalsData";
-import { GoalItem } from "@/types/goal";
+import { getApiErrorMessage, goalsApi } from "@/services/api";
 
-type GoalCategoryOption =
-  | "House"
-  | "Vehicle"
-  | "Emergency"
-  | "Travel"
-  | "Investment"
-  | "Custom";
+const goalCategories = ["House", "Vehicle", "Emergency", "Travel", "Investment", "Custom"] as const;
 
-const CATEGORY_CARDS: {
-  id: GoalCategoryOption;
-  label: string;
-  mappedCategory: GoalItem["category"];
-  imageUrl: string;
-  isCustom?: boolean;
-}[] = [
-  {
-    id: "House",
-    label: "House",
-    mappedCategory: "House",
-    imageUrl: DEFAULT_GOAL_IMAGE,
-  },
-  {
-    id: "Vehicle",
-    label: "Vehicle",
-    mappedCategory: "Vehicle",
-    imageUrl: DEFAULT_GOAL_IMAGE,
-  },
-  {
-    id: "Emergency",
-    label: "Emergency",
-    mappedCategory: "Emergency",
-    imageUrl: DEFAULT_GOAL_IMAGE,
-  },
-  {
-    id: "Travel",
-    label: "Travel",
-    mappedCategory: "Travel",
-    imageUrl: DEFAULT_GOAL_IMAGE,
-  },
-  {
-    id: "Investment",
-    label: "Investment",
-    mappedCategory: "Investment",
-    imageUrl: DEFAULT_GOAL_IMAGE,
-  },
-  {
-    id: "Custom",
-    label: "Custom",
-    mappedCategory: "Other",
-    imageUrl: DEFAULT_GOAL_IMAGE,
-    isCustom: true,
-  },
-];
+function getDefaultTargetDate() {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() + 1);
+  return date.toISOString().slice(0, 10);
+}
 
 export default function AddNewGoalPage() {
   const router = useRouter();
   const [title, setTitle] = useState("");
+  const [category, setCategory] = useState<(typeof goalCategories)[number]>("House");
   const [targetAmount, setTargetAmount] = useState("");
-  const [targetDate, setTargetDate] = useState("");
-  const [selectedCategory, setSelectedCategory] =
-    useState<GoalCategoryOption>("House");
+  const [targetDate, setTargetDate] = useState(getDefaultTargetDate);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -82,7 +28,7 @@ export default function AddNewGoalPage() {
     setError("");
 
     const trimmedTitle = title.trim();
-    const numericTarget = Number(targetAmount.replace(/[^0-9]/g, ""));
+    const numericTarget = Number(targetAmount);
 
     if (!trimmedTitle) {
       setError("Please enter a Goal Title.");
@@ -99,58 +45,17 @@ export default function AddNewGoalPage() {
 
     setSubmitting(true);
 
-    // Attempt backend persistence if user is authenticated
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("celengance_token")
-        : null;
-    if (token && token !== "demo-token") {
-      try {
-        await goalsApi.create({
-          name: trimmedTitle,
-          target_amount: numericTarget,
-          deadline: targetDate,
-        });
-      } catch {
-        // Persist locally even if backend API is currently offline
-      }
+    try {
+      await goalsApi.create({
+        name: `${category}: ${trimmedTitle}`,
+        target_amount: numericTarget,
+        deadline: targetDate,
+      });
+      router.push("/goals/added");
+    } catch (requestError: unknown) {
+      setError(getApiErrorMessage(requestError, "Goal gagal disimpan."));
+      setSubmitting(false);
     }
-
-    const chosenMeta =
-      CATEGORY_CARDS.find((c) => c.id === selectedCategory) ??
-      CATEGORY_CARDS[0];
-    const slug = `${slugifyGoalTitle(trimmedTitle) || "new-goal"}-${Date.now()
-      .toString()
-      .slice(-4)}`;
-
-    const dailySave = Math.max(10000, Math.round(numericTarget / 180));
-    const newGoal: GoalItem = {
-      id: slug,
-      slug,
-      title: trimmedTitle,
-      category: chosenMeta.mappedCategory,
-      currentAmount: 0,
-      targetAmount: numericTarget,
-      progressPercentage: 0,
-      imageUrl: chosenMeta.imageUrl,
-      lastUpdatedDate: "Sep, 20",
-      lastUpdatedTime: "Just now",
-      savingTips: [
-        `Mission: Save Rp${dailySave.toLocaleString("id-ID")} per day to reach ${trimmedTitle} on time.`,
-        "Cut unnecessary subscription, save more.",
-        "Skip eating out twice a week.",
-        "Take advantage of promotions and discounts.",
-      ],
-      balanceHistory: INITIAL_GOALS[3].balanceHistory.map((pt) => ({
-        month: pt.month,
-        balance: 0,
-      })),
-      contributions: [],
-    };
-
-    saveCustomGoal(newGoal);
-    setSubmitting(false);
-    router.push("/goals/added");
   }
 
   return (
@@ -164,11 +69,34 @@ export default function AddNewGoalPage() {
             onSubmit={handleSubmit}
             className="mx-auto w-full max-w-[1040px]"
           >
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="grid grid-cols-1 items-center gap-10">
               {/* Left Column: Clean White Form Card */}
-              <div className="lg:col-span-5">
+              <div className="mx-auto w-full max-w-xl">
                 <div className="rounded-[28px] border border-slate-100 bg-white/95 p-8 shadow-[0_22px_58px_rgba(20,51,38,0.06)] md:p-10">
                   <div className="space-y-5">
+                    <div>
+                      <label
+                        htmlFor="goal-category"
+                        className="mb-2 block text-xs font-semibold text-slate-700"
+                      >
+                        Goal category
+                      </label>
+                      <select
+                        id="goal-category"
+                        value={category}
+                        onChange={(e) =>
+                          setCategory(e.target.value as (typeof goalCategories)[number])
+                        }
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#10241a] focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#d8f3dc]"
+                      >
+                        {goalCategories.map((item) => (
+                          <option key={item} value={item}>
+                            {item}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     <div>
                       <label
                         htmlFor="goal-title"
@@ -219,6 +147,7 @@ export default function AddNewGoalPage() {
                         id="goal-date"
                         name="targetDate"
                         type="date"
+                        min={new Date().toISOString().slice(0, 10)}
                         required
                         value={targetDate}
                         onChange={(e) => setTargetDate(e.target.value)}
@@ -238,70 +167,6 @@ export default function AddNewGoalPage() {
                 </div>
               </div>
 
-              {/* Right Column: 3x2 Category Cards Grid */}
-              <div className="lg:col-span-7">
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5">
-                  {CATEGORY_CARDS.map((card) => {
-                    const isSelected = selectedCategory === card.id;
-                    return (
-                      <button
-                        key={card.id}
-                        type="button"
-                        onClick={() => setSelectedCategory(card.id)}
-                        aria-pressed={isSelected}
-                        className={`flex min-h-[138px] cursor-pointer flex-col items-center justify-center rounded-2xl border p-5 transition-all duration-200 ${
-                          isSelected
-                            ? "border-[#1b4332] bg-emerald-50/55 shadow-[0_12px_28px_rgba(27,67,50,0.1)] ring-1 ring-[#1b4332]"
-                            : "border-[#b9c9be]/80 bg-white/45 hover:border-[#749c75] hover:bg-emerald-50/30"
-                        }`}
-                      >
-                        <span
-                          className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
-                            isSelected
-                              ? "bg-[#1b4332] text-white"
-                              : "bg-[#c5cec7]/85 text-[#2f5b3a]"
-                          }`}
-                        >
-                          {card.isCustom ? (
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.2"
-                              strokeLinecap="round"
-                              className="h-6 w-6"
-                              aria-hidden="true"
-                            >
-                              <path d="M12 5v14M5 12h14" />
-                            </svg>
-                          ) : isSelected ? (
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.4"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="h-5 w-5"
-                              aria-hidden="true"
-                            >
-                              <path d="M5 13l4 4L19 7" />
-                            </svg>
-                          ) : null}
-                        </span>
-
-                        <span
-                          className={`mt-3 text-[13px] font-semibold transition-colors ${
-                            isSelected ? "text-[#1b4332]" : "text-[#3d6f49]"
-                          }`}
-                        >
-                          {card.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
 
             {/* Bottom Action Bar: Done Button (Bottom Right) */}

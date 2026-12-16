@@ -10,6 +10,7 @@ export type AuthMode = "sign-in" | "sign-up";
 
 interface AuthSplitScreenProps {
   mode: AuthMode;
+  adminLogin?: boolean;
 }
 
 function MailIcon({ className = "h-5 w-5" }: { className?: string }) {
@@ -87,35 +88,10 @@ function EyeOffIcon({ className = "h-5 w-5" }: { className?: string }) {
   );
 }
 
-function GoogleLogoIcon({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <path
-        fill="#4285F4"
-        d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96Z"
-      />
-    </svg>
-  );
-}
-
-export default function AuthSplitScreen({ mode }: AuthSplitScreenProps) {
+export default function AuthSplitScreen({
+  mode,
+  adminLogin = false,
+}: AuthSplitScreenProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isSignIn = mode === "sign-in";
@@ -145,9 +121,26 @@ export default function AuthSplitScreen({ mode }: AuthSplitScreenProps) {
     try {
       if (isSignIn) {
         const response = await auth.login(email.trim(), password);
+        const user = response.data.data;
+        const isAdmin = user.role === "admin";
+        if (adminLogin !== isAdmin) {
+          setError(
+            adminLogin
+              ? "Portal ini hanya tersedia untuk akun administrator."
+              : "Akun administrator hanya dapat masuk melalui portal admin.",
+          );
+          return;
+        }
         localStorage.setItem("celengance_token", response.data.token);
-        localStorage.setItem("celengance_user", JSON.stringify(response.data.data));
-        router.push(response.data.data.onboarding_completed ? "/dashboard" : "/onboarding");
+        localStorage.setItem("celengance_user", JSON.stringify(user));
+        window.dispatchEvent(new Event("celengance-user-updated"));
+        router.replace(
+          isAdmin
+            ? "/admin"
+            : user.onboarding_completed
+              ? "/dashboard"
+              : "/onboarding",
+        );
       } else {
         const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
         if (!fullName) {
@@ -165,16 +158,6 @@ export default function AuthSplitScreen({ mode }: AuthSplitScreenProps) {
     }
   }
 
-  function handleGoogleContinue() {
-    const googleAuthUrl = process.env.NEXT_PUBLIC_GOOGLE_AUTH_URL;
-    if (googleAuthUrl) {
-      window.location.href = googleAuthUrl;
-      return;
-    }
-    setError("");
-    setSuccessMessage("Google Sign-In belum dikonfigurasi pada backend. Silakan masuk dengan email dan password.");
-  }
-
   return (
     <main className="grid min-h-screen w-full grid-cols-1 bg-[#fcfdfc] lg:grid-cols-2">
       {/* Left Column — Form Area (50%) */}
@@ -182,42 +165,86 @@ export default function AuthSplitScreen({ mode }: AuthSplitScreenProps) {
         <div className="relative z-10 w-full max-w-[408px]">
           {/* Title & Subtitle */}
           <div className="text-center">
+            {adminLogin && (
+              <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#1b4332] px-3.5 py-1.5 text-[10px] font-bold tracking-[0.12em] text-white">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-3.5 w-3.5"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3 19 6v5.5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3Z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                ADMINISTRATOR ACCESS
+              </span>
+            )}
             <h1 className="text-[32px] font-bold leading-tight tracking-[-0.03em] text-[#0b0f0c] sm:text-[36px]">
-              {isSignIn ? "Welcome Back" : "Create an Account"}
+              {adminLogin
+                ? "Admin Sign In"
+                : isSignIn
+                  ? "Welcome Back"
+                  : "Create an Account"}
             </h1>
             <p className="mt-2 text-[13.5px] font-normal text-[#8a948e] sm:text-[14px]">
-              {isSignIn
-                ? "Welcome Back, Please enter Your Details"
-                : "Enter your details below to create your account"}
+              {adminLogin
+                ? "Sign in with your administrator account."
+                : isSignIn
+                  ? "Welcome Back, Please enter Your Details"
+                  : "Enter your details below to create your account"}
             </p>
           </div>
 
           {/* Capsule Segmented Tab Toggle */}
-          <nav
-            aria-label="Authentication mode"
-            className="mt-7 grid grid-cols-2 items-center rounded-[14px] border border-[#e3eae5]/80 bg-[#edf2ee] p-1"
-          >
-            <Link
-              href="/sign-in"
-              className={`flex h-[42px] items-center justify-center rounded-[10px] text-[14px] transition-all duration-200 ${
-                isSignIn
-                  ? "bg-white font-semibold text-[#0b0f0c] shadow-[0_1px_4px_rgba(16,24,20,0.07)]"
-                  : "font-medium text-[#7e8a83] hover:text-[#1b4332]"
-              }`}
+          {adminLogin ? (
+            <nav
+              aria-label="Authentication portal"
+              className="mt-7 grid grid-cols-2 items-center rounded-[14px] border border-[#e3eae5]/80 bg-[#edf2ee] p-1"
             >
-              Sign In
-            </Link>
-            <Link
-              href="/sign-up"
-              className={`flex h-[42px] items-center justify-center rounded-[10px] text-[14px] transition-all duration-200 ${
-                !isSignIn
-                  ? "bg-white font-semibold text-[#0b0f0c] shadow-[0_1px_4px_rgba(16,24,20,0.07)]"
-                  : "font-medium text-[#7e8a83] hover:text-[#1b4332]"
-              }`}
+              <span
+                aria-current="page"
+                className="flex h-[42px] items-center justify-center rounded-[10px] bg-white text-[14px] font-semibold text-[#1b4332] shadow-[0_1px_4px_rgba(16,24,20,0.07)]"
+              >
+                Admin Login
+              </span>
+              <Link
+                href="/sign-in"
+                className="flex h-[42px] items-center justify-center rounded-[10px] text-[14px] font-medium text-[#7e8a83] transition-all duration-200 hover:text-[#1b4332]"
+              >
+                User Login
+              </Link>
+            </nav>
+          ) : (
+            <nav
+              aria-label="Authentication mode"
+              className="mt-7 grid grid-cols-2 items-center rounded-[14px] border border-[#e3eae5]/80 bg-[#edf2ee] p-1"
             >
-              Sign Up
-            </Link>
-          </nav>
+              <Link
+                href="/sign-in"
+                className={`flex h-[42px] items-center justify-center rounded-[10px] text-[14px] transition-all duration-200 ${
+                  isSignIn
+                    ? "bg-white font-semibold text-[#0b0f0c] shadow-[0_1px_4px_rgba(16,24,20,0.07)]"
+                    : "font-medium text-[#7e8a83] hover:text-[#1b4332]"
+                }`}
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/sign-up"
+                className={`flex h-[42px] items-center justify-center rounded-[10px] text-[14px] transition-all duration-200 ${
+                  !isSignIn
+                    ? "bg-white font-semibold text-[#0b0f0c] shadow-[0_1px_4px_rgba(16,24,20,0.07)]"
+                    : "font-medium text-[#7e8a83] hover:text-[#1b4332]"
+                }`}
+              >
+                Sign Up
+              </Link>
+            </nav>
+          )}
 
           {/* Feedback Alerts */}
           {error && (
@@ -300,28 +327,11 @@ export default function AuthSplitScreen({ mode }: AuthSplitScreenProps) {
                     disabled={loading}
                     className="flex h-[54px] w-full items-center justify-center rounded-[14px] bg-[#1b4332] text-[15px] font-medium text-white shadow-[0_8px_20px_rgba(27,67,50,0.16)] transition-all duration-200 hover:bg-[#143326] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
                   >
-                    {loading ? "Signing in..." : "Continue"}
-                  </button>
-                </div>
-
-                {/* Divider */}
-                <div className="flex items-center gap-4 py-3">
-                  <span className="h-[1px] flex-1 bg-[#e1e7e3]" aria-hidden="true" />
-                  <span className="whitespace-nowrap text-[13px] font-normal text-[#8a948e]">
-                    Or Continue With
-                  </span>
-                  <span className="h-[1px] flex-1 bg-[#e1e7e3]" aria-hidden="true" />
-                </div>
-
-                {/* Circular Google OAuth Button */}
-                <div className="flex justify-center">
-                  <button
-                    type="button"
-                    onClick={handleGoogleContinue}
-                    aria-label="Continue with Google"
-                    className="flex h-12 w-12 items-center justify-center rounded-full border border-[#d6ddd8] bg-white shadow-[0_2px_6px_rgba(16,24,20,0.04)] transition-all duration-200 hover:border-[#b7c7bc] hover:bg-[#f7faf8] active:scale-95"
-                  >
-                    <GoogleLogoIcon className="h-[21px] w-[21px]" />
+                    {loading
+                      ? "Signing in..."
+                      : adminLogin
+                        ? "Sign in to Admin"
+                        : "Continue"}
                   </button>
                 </div>
               </>

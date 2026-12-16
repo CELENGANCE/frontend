@@ -1,33 +1,30 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import GoalBalanceChart from "@/components/goals/GoalBalanceChart";
 import {
-  DEFAULT_GOAL_IMAGE,
-  formatGoalRupiah,
-  getGoalBySlug,
-  resolveGoalImage,
-  slugifyGoalTitle,
-} from "@/data/goalsData";
-import { goalsApi } from "@/services/api";
+  ApiNotification,
+  getApiErrorMessage,
+  goalsApi,
+  notificationsApi,
+} from "@/services/api";
+import { formatGoalRupiah } from "@/data/goalsData";
 import { GoalItem } from "@/types/goal";
 
-type ChartPeriod = "This Year" | "Last 6 Months";
 type SavingsFilter = "This Month" | "All Time";
 
 function getStoredUserName(): string {
-  if (typeof window === "undefined") return "Amril";
+  if (typeof window === "undefined") return "User";
   try {
     const raw = localStorage.getItem("celengance_user");
-    if (!raw) return "Amril";
+    if (!raw) return "User";
     const parsed = JSON.parse(raw) as { name?: string };
     const first = parsed.name?.trim().split(/\s+/)[0];
-    return first || "Amril";
+    return first || "User";
   } catch {
-    return "Amril";
+    return "User";
   }
 }
 
@@ -36,74 +33,91 @@ export default function GoalProgressDetailPage() {
   const router = useRouter();
   const [userName] = useState<string>(() => getStoredUserName());
   const [searchQuery, setSearchQuery] = useState("");
-  const [chartPeriod, setChartPeriod] = useState<ChartPeriod>("This Year");
   const [savingsFilter, setSavingsFilter] =
     useState<SavingsFilter>("This Month");
   const [showNotifPopover, setShowNotifPopover] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [goal, setGoal] = useState<GoalItem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notifications, setNotifications] = useState<ApiNotification[] | null>(null);
+  const [notificationError, setNotificationError] = useState("");
+  const rawId = typeof params?.id === "string" ? params.id : "";
+  const goalId = Number(rawId);
 
-  const rawId = typeof params?.id === "string" ? params.id : "dust-la-stella";
+  React.useEffect(() => {
+    if (!localStorage.getItem("celengance_token")) {
+      router.replace("/sign-in");
+      return;
+    }
+    if (!Number.isInteger(goalId) || goalId <= 0) return;
 
-  const baseGoal = useMemo(() => getGoalBySlug(rawId), [rawId]);
-  const [apiGoalOverride, setApiGoalOverride] = useState<GoalItem | null>(null);
-
-  useEffect(() => {
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("celengance_token")
-        : null;
-    if (!token || token === "demo-token") return;
-
+    let active = true;
     goalsApi
-      .list()
-      .then((res) => {
-        const list = res.data?.data;
-        if (!Array.isArray(list)) return;
-        const normalized = decodeURIComponent(rawId).toLowerCase();
-        const match = list.find((g) => {
-          const slug = slugifyGoalTitle(g.name);
-          return (
-            slug === normalized ||
-            `goal-${g.id}` === normalized ||
-            String(g.id) === normalized
-          );
-        });
-        if (!match) return;
-        const current = Number(match.current_amount) || 0;
-        const target = Number(match.target_amount) || 1;
-        const pct = Math.min(100, Math.round((current / target) * 100));
-        setApiGoalOverride({
-          ...baseGoal,
-          title: match.name,
+      .get(goalId)
+      .then((response) => {
+        if (!active) return;
+        const apiGoal = response.data.data;
+        const categoryName = apiGoal.name.split(":")[0]?.trim();
+        const knownCategories = [
+          "Vehicle",
+          "Clothing",
+          "Book",
+          "House",
+          "Emergency",
+          "Travel",
+          "Investment",
+          "Custom",
+        ] as const;
+        const current = Number(apiGoal.current_amount) || 0;
+        const target = Number(apiGoal.target_amount) || 0;
+        setGoal({
+          id: String(apiGoal.id),
+          slug: String(apiGoal.id),
+          title: apiGoal.name,
+          category: knownCategories.includes(
+            categoryName as (typeof knownCategories)[number],
+          )
+            ? (categoryName as GoalItem["category"])
+            : "Other",
           currentAmount: current,
           targetAmount: target,
-          progressPercentage: pct,
-          imageUrl: baseGoal.imageUrl || DEFAULT_GOAL_IMAGE,
-          backendId: match.id,
+          deadline: apiGoal.deadline,
+          progressPercentage: target > 0
+            ? Math.min(100, Math.round((current / target) * 100))
+            : 0,
+          imageUrl: "/images/goals/dust-la-stella.svg",
+          lastUpdatedDate: apiGoal.updated_at?.slice(0, 10) || "",
+          lastUpdatedTime: "",
+          savingTips: [],
+          balanceHistory: [],
+          contributions: [],
+          backendId: apiGoal.id,
         });
       })
-      .catch(() => {});
-  }, [rawId, baseGoal]);
+      .catch((requestError: unknown) => {
+        if (active) setError(getApiErrorMessage(requestError, "Target tabungan gagal dimuat."));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  const goal = apiGoalOverride ?? baseGoal;
-  const { src: detailImageSrc, isDefaultLogo: isDetailDefaultLogo } =
-    resolveGoalImage(goal.imageUrl);
-
-  const chartData = useMemo(() => {
-    if (chartPeriod === "This Year") return goal.balanceHistory;
-    return goal.balanceHistory.slice(-4);
-  }, [chartPeriod, goal]);
+    return () => {
+      active = false;
+    };
+  }, [goalId, router]);
 
   const filteredContributions = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return goal.contributions.filter((item) => {
+    const query = searchQuery.trim().toLowerCase();
+    return (goal?.contributions ?? []).filter((item) => {
       const matchesSearch =
-        !q ||
-        item.label.toLowerCase().includes(q) ||
-        item.type.toLowerCase().includes(q) ||
-        item.date.includes(q);
+        !query ||
+        item.label.toLowerCase().includes(query) ||
+        item.type.toLowerCase().includes(query) ||
+        item.date.includes(query);
       const matchesPeriod =
-        savingsFilter === "All Time" || item.date.startsWith("2026-09");
+        savingsFilter === "All Time" ||
+        item.date.startsWith(new Date().toISOString().slice(0, 7));
       return matchesSearch && matchesPeriod;
     });
   }, [goal, searchQuery, savingsFilter]);
@@ -117,6 +131,41 @@ export default function GoalProgressDetailPage() {
   };
 
   const initial = userName.charAt(0).toUpperCase() || "A";
+
+  if (!Number.isInteger(goalId) || goalId <= 0) {
+    return (
+      <main className="mx-auto max-w-[1260px] px-5 py-12 text-center">
+        <p className="text-sm text-rose-700" role="alert">ID target tabungan tidak valid.</p>
+        <Link href="/goals" className="mt-4 inline-block text-sm font-semibold text-[#1b4332]">Back to goals</Link>
+      </main>
+    );
+  }
+  if (loading) {
+    return <main className="mx-auto max-w-[1260px] px-5 py-12 text-center text-sm text-slate-500">Loading savings goal...</main>;
+  }
+  if (!goal) {
+    return (
+      <main className="mx-auto max-w-[1260px] px-5 py-12 text-center">
+        <p className="text-sm text-rose-700" role="alert">{error || "Savings goal not found."}</p>
+        <Link href="/goals" className="mt-4 inline-block text-sm font-semibold text-[#1b4332]">Back to goals</Link>
+      </main>
+    );
+  }
+
+  const remainingAmount = Math.max(goal.targetAmount - goal.currentAmount, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const parsedDeadline = goal.deadline
+    ? new Date(`${goal.deadline.slice(0, 10)}T00:00:00`)
+    : null;
+  const daysRemaining =
+    parsedDeadline && !Number.isNaN(parsedDeadline.getTime())
+      ? Math.ceil((parsedDeadline.getTime() - today.getTime()) / 86_400_000)
+      : null;
+  const dailySavingTarget =
+    remainingAmount > 0 && daysRemaining !== null && daysRemaining > 0
+      ? Math.ceil(remainingAmount / daysRemaining)
+      : 0;
 
   return (
     <main className="mx-auto max-w-[1260px] px-5 pb-14 pt-5 sm:px-8 lg:px-10">
@@ -171,9 +220,20 @@ export default function GoalProgressDetailPage() {
           <div className="relative">
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 setShowNotifPopover((prev) => !prev);
                 setShowUserMenu(false);
+                if (!notifications) {
+                  try {
+                    const response = await notificationsApi.list();
+                    setNotifications(response.data.data);
+                  } catch (requestError: unknown) {
+                    setNotificationError(
+                      getApiErrorMessage(requestError, "Notifikasi gagal dimuat."),
+                    );
+                    setNotifications([]);
+                  }
+                }
               }}
               aria-label="Notifications"
               className="relative flex h-10 w-10 items-center justify-center rounded-full text-[#1f3128] transition-colors hover:bg-white/80"
@@ -190,7 +250,6 @@ export default function GoalProgressDetailPage() {
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-400 ring-2 ring-[#fcfdfc]" />
             </button>
 
             {showNotifPopover && (
@@ -198,10 +257,24 @@ export default function GoalProgressDetailPage() {
                 <p className="text-xs font-bold text-[#10241a]">
                   Savings Updates
                 </p>
-                <div className="mt-2.5 rounded-xl bg-emerald-50/70 p-2.5 text-xs text-[#1b4332]">
-                  <strong>{goal.title}:</strong> Progress is at{" "}
-                  {goal.progressPercentage}%.
-                </div>
+                {notificationError ? (
+                  <p className="mt-2.5 text-xs text-rose-700" role="alert">
+                    {notificationError}
+                  </p>
+                ) : notifications === null ? (
+                  <p className="mt-2.5 text-xs text-slate-500">Loading notifications...</p>
+                ) : notifications.length ? (
+                  <ul className="mt-2.5 max-h-64 space-y-2 overflow-y-auto text-xs">
+                    {notifications.slice(0, 5).map((notification) => (
+                      <li key={notification.id} className="rounded-xl bg-emerald-50/70 p-2.5 text-[#1b4332]">
+                        <strong>{notification.title}</strong>
+                        <p className="mt-1">{notification.body}</p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2.5 text-xs text-slate-500">You have no notifications.</p>
+                )}
               </div>
             )}
           </div>
@@ -280,29 +353,16 @@ export default function GoalProgressDetailPage() {
           <div className="flex flex-col justify-between lg:col-span-6">
             {/* Product Summary Card */}
             <div className="flex flex-col items-center gap-6 rounded-[26px] border border-slate-100 bg-white p-6 shadow-[0_12px_34px_rgba(20,51,38,0.05)] sm:flex-row">
-              {isDetailDefaultLogo ? (
-                <div className="flex h-44 w-44 shrink-0 items-center justify-center rounded-2xl border border-rose-100/80 bg-rose-50/70 p-4">
-                  <Image
-                    src={detailImageSrc}
-                    alt={goal.title}
-                    width={112}
-                    height={112}
-                    className="h-28 w-28 object-contain"
-                    priority
-                  />
-                </div>
-              ) : (
-                <div className="relative h-44 w-44 shrink-0 overflow-hidden rounded-2xl bg-[#fbfcfb] p-2">
-                  <Image
-                    src={detailImageSrc}
-                    alt={goal.title}
-                    fill
-                    sizes="176px"
-                    className="object-contain p-1"
-                    priority
-                  />
-                </div>
-              )}
+              <div className="relative h-44 w-44 shrink-0 overflow-hidden rounded-2xl bg-[#fbfcfb] p-2">
+                <Image
+                  src={goal.imageUrl}
+                  alt={goal.title}
+                  fill
+                  sizes="176px"
+                  className="object-contain p-1"
+                  priority
+                />
+              </div>
 
               <div className="flex flex-1 flex-col items-center text-center sm:items-start sm:text-left">
                 <h1 className="bg-gradient-to-r from-[#0e261a] via-[#3f4a43] to-[#c47283] bg-clip-text text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-transparent sm:text-[32px]">
@@ -350,12 +410,9 @@ export default function GoalProgressDetailPage() {
               </div>
 
               <p className="mt-3 px-1 text-[13px] font-medium text-[#6f7e76]">
-                Last Update :{" "}
+                Last updated:{" "}
                 <span className="font-semibold text-[#c97b8a]">
-                  {goal.lastUpdatedDate}
-                </span>{" "}
-                <span className="font-semibold text-[#6da87b]">
-                  at {goal.lastUpdatedTime}
+                  {goal.lastUpdatedDate || "—"}
                 </span>
               </p>
             </div>
@@ -384,59 +441,62 @@ export default function GoalProgressDetailPage() {
                 <h2 className="text-[15px] font-bold">Saving Tips</h2>
               </div>
 
-              <ul className="mt-3.5 space-y-2 text-[13px] leading-relaxed">
-                {goal.savingTips.map((tip, index) => (
-                  <li
-                    key={tip}
-                    className={`flex items-start gap-2.5 ${
-                      index === 0
-                        ? "font-bold text-[#61343e]"
-                        : "font-medium text-[#8a6a71]"
-                    }`}
-                  >
-                    <span
-                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current"
-                      aria-hidden="true"
-                    />
-                    <span>{tip}</span>
-                  </li>
-                ))}
+              <ul className="mt-3.5 space-y-3 text-[13px] leading-relaxed text-[#8a6a71]">
+                <li className="flex items-start gap-2.5 font-bold text-[#61343e]">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+                  <span>
+                    {remainingAmount <= 0
+                      ? "Selamat, target tabunganmu sudah tercapai."
+                      : daysRemaining === null
+                        ? "Tambahkan tenggat agar target tabungan harian bisa dihitung."
+                        : daysRemaining <= 0
+                          ? "Tenggat sudah lewat. Perbarui rencana dan tanggal targetmu."
+                          : `Sisihkan sekitar ${formatGoalRupiah(dailySavingTarget)} per hari untuk mencapai target tepat waktu.`}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+                  <span>Tinjau langganan dan pengeluaran berulang yang tidak diperlukan.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+                  <span>Catat transaksi secara rutin agar saldo goal tetap akurat.</span>
+                </li>
               </ul>
             </div>
 
-            {/* Bottom Card: Soft Sage Green Balance Line Chart */}
+            {/* Target date and required saving pace */}
             <div className="rounded-[24px] border border-emerald-100/80 bg-emerald-50/60 p-5 shadow-[0_10px_28px_rgba(20,51,38,0.04)]">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-[#162d21]">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-4.5 w-4.5"
-                    aria-hidden="true"
-                  >
-                    <rect x="2.5" y="5.5" width="19" height="13" rx="2.5" />
-                    <circle cx="12" cy="12" r="2.75" />
-                    <path d="M6 12h.01M18 12h.01" />
-                  </svg>
-                  <h2 className="text-[14.5px] font-bold">Balance</h2>
+              <h2 className="text-[14.5px] font-bold text-[#162d21]">
+                Target timeline
+              </h2>
+              <p className="mt-2 text-xs text-[#64756b]">
+                {goal.deadline
+                  ? `Tenggat ${new Date(`${goal.deadline.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}`
+                  : "Belum ada tenggat"}
+                {daysRemaining !== null &&
+                  ` · ${daysRemaining > 0 ? `${daysRemaining} hari tersisa` : daysRemaining === 0 ? "jatuh tempo hari ini" : "tenggat terlewati"}`}
+              </p>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-white/80 p-3">
+                  <p className="text-[10px] font-semibold text-slate-500">
+                    Sisa target
+                  </p>
+                  <p className="mt-1 text-sm font-extrabold text-[#1b4332]">
+                    {formatGoalRupiah(remainingAmount)}
+                  </p>
                 </div>
-
-                <select
-                  aria-label="Select balance chart timeframe"
-                  value={chartPeriod}
-                  onChange={(e) => setChartPeriod(e.target.value as ChartPeriod)}
-                  className="rounded-lg border border-slate-300/80 bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#182e22] focus:border-[#1b4332] focus:outline-none"
-                >
-                  <option value="This Year">This Year</option>
-                  <option value="Last 6 Months">Last 6 Months</option>
-                </select>
+                <div className="rounded-xl bg-white/80 p-3">
+                  <p className="text-[10px] font-semibold text-slate-500">
+                    Target tabungan harian
+                  </p>
+                  <p className="mt-1 text-sm font-extrabold text-[#1b4332]">
+                    {dailySavingTarget > 0
+                      ? formatGoalRupiah(dailySavingTarget)
+                      : "—"}
+                  </p>
+                </div>
               </div>
-
-              <GoalBalanceChart data={chartData} />
             </div>
           </div>
         </div>

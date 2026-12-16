@@ -4,6 +4,7 @@ import React, { FormEvent, useEffect, useMemo, useState } from "react";
 import UserActivityBarChart, {
   DailyActivityPoint,
 } from "@/components/admin/UserActivityBarChart";
+import AdminAiReviewSection from "@/components/admin/AdminAiReviewSection";
 import {
   AdminSectionId,
   useAdminSection,
@@ -113,10 +114,6 @@ export default function AdminDashboardPage() {
   const [statusFilter, setStatusFilter] = useState<"All Status" | MemberStatus>(
     "All Status"
   );
-  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
-  const [newUserName, setNewUserName] = useState("");
-  const [newUserEmail, setNewUserEmail] = useState("");
-  const [newUserPassword, setNewUserPassword] = useState("");
 
   // Notifications & Admin Announcement
   const [notifTitle, setNotifTitle] = useState("");
@@ -248,7 +245,7 @@ export default function AdminDashboardPage() {
     adminApi
       .members()
       .then((res) => {
-        const rows = res.data?.data;
+        const rows = res.data?.data?.members;
         if (!Array.isArray(rows) || rows.length === 0) return;
         const mapped: AdminUserRow[] = rows.map(
           (m: {
@@ -343,7 +340,14 @@ export default function AdminDashboardPage() {
       try {
         await adminApi.setMemberStatus(
           user.id,
-          nextStatus.toLowerCase() as "active" | "suspended" | "blocked"
+          {
+            status:
+              nextStatus === "Active"
+                ? "active"
+                : nextStatus === "Suspended"
+                  ? "suspended"
+                  : "blocked",
+          }
         );
       } catch {
         // Keep optimistic UI state when backend is unavailable
@@ -351,44 +355,6 @@ export default function AdminDashboardPage() {
     }
 
     showToast(`${user.name} status updated to ${nextStatus}.`);
-  }
-
-  async function handleAddUserSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const trimmedName = newUserName.trim();
-    const trimmedEmail = newUserEmail.trim().toLowerCase();
-    if (!trimmedName || !trimmedEmail) return;
-
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("celengance_token")
-        : null;
-    if (token && token !== "demo-token") {
-      try {
-        await adminApi.createMember({
-          name: trimmedName,
-          email: trimmedEmail,
-          password: newUserPassword || "celengance123",
-        });
-      } catch {
-        // Keep optimistic local row
-      }
-    }
-
-    const newRow: AdminUserRow = {
-      id: Date.now(),
-      name: trimmedName,
-      email: trimmedEmail,
-      dateJoined: "20 Sep 2026",
-      status: "Active",
-    };
-
-    setUsers((prev) => [newRow, ...prev]);
-    setNewUserName("");
-    setNewUserEmail("");
-    setNewUserPassword("");
-    setIsAddUserOpen(false);
-    showToast(`User "${trimmedName}" added successfully.`);
   }
 
   async function handleSendAnnouncement(e: FormEvent<HTMLFormElement>) {
@@ -439,11 +405,10 @@ export default function AdminDashboardPage() {
           strokeWidth="1.9"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-6 w-6"
         >
-          <circle cx="12" cy="12" r="9.5" />
-          <circle cx="12" cy="9.5" r="3" />
-          <path d="M6.8 18.2a6.2 6.2 0 0 1 10.4 0" />
+          <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="10" cy="7" r="4" />
+          <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
         </svg>
       ),
     },
@@ -459,12 +424,9 @@ export default function AdminDashboardPage() {
           strokeWidth="1.9"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-6 w-6"
         >
-          <circle cx="10" cy="8.5" r="3.5" />
-          <path d="M3.5 19a6.5 6.5 0 0 1 11.2-4.5" />
-          <circle cx="17.5" cy="16.5" r="3.5" fill="#1b4332" stroke="none" />
-          <path d="m16 16.5 1 1 2-2" stroke="#ffffff" strokeWidth="1.8" />
+          <path d="m5 12 4 4L19 6" />
+          <circle cx="12" cy="12" r="9" />
         </svg>
       ),
     },
@@ -480,16 +442,14 @@ export default function AdminDashboardPage() {
           strokeWidth="1.9"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-6 w-6"
         >
-          <circle cx="12" cy="12" r="9.5" />
-          <path d="m7.5 14 3-3 2.5 2.5 3.5-4" />
+          <path d="M3 12h4l3-8 4 16 3-8h4" />
         </svg>
       ),
     },
     {
-      id: "savings-plan",
-      label: "Active Savings Plan",
+      id: "active-savings-plans",
+      label: "Active Savings Plans",
       value: String(activeSavingsPlan),
       icon: (
         <svg
@@ -499,24 +459,27 @@ export default function AdminDashboardPage() {
           strokeWidth="1.9"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-6 w-6"
         >
-          <path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z" />
-          <path d="M2 9v1c0 1.1.9 2 2 2h1" />
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8 12h8M12 8v8" />
         </svg>
       ),
     },
     {
-      id: "ai-pending",
-      label: "AI Review Pending",
+      id: "pending-ai-reviews",
+      label: "Pending AI Reviews",
       value: String(aiReviewPending),
       icon: (
         <svg
           viewBox="0 0 24 24"
-          fill="currentColor"
-          className="h-6 w-6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
-          <path d="M12 2.5C12.5 8 16 11.5 21.5 12C16 12.5 12.5 16 12 21.5C11.5 16 8 12.5 2.5 12C8 11.5 11.5 8 12 2.5Z" />
+          <path d="M12 8v4l3 2" />
+          <circle cx="12" cy="12" r="9" />
         </svg>
       ),
     },
@@ -532,11 +495,10 @@ export default function AdminDashboardPage() {
           strokeWidth="1.9"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-6 w-6"
         >
           <circle cx="12" cy="12" r="9" />
           <circle cx="12" cy="12" r="5" />
-          <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="1" />
         </svg>
       ),
     },
@@ -544,70 +506,46 @@ export default function AdminDashboardPage() {
 
   const aiMonitorCards = [
     {
-      id: "total-req",
-      label: "Total AI Requests",
-      value: "3.820",
-      icon: (
-        <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6">
-          <path d="M12 2.5C12.5 8 16 11.5 21.5 12C16 12.5 12.5 16 12 21.5C11.5 16 8 12.5 2.5 12C8 11.5 11.5 8 12 2.5Z" />
-        </svg>
-      ),
-    },
-    {
-      id: "success-rate",
-      label: "Success Rate",
-      value: "98,5%",
-      icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="h-6 w-6"
-        >
-          <circle cx="12" cy="12" r="9.5" fill="currentColor" fillOpacity="0.16" />
-          <path d="m8.5 12.5 2.5 2.5 5-5" />
-        </svg>
-      ),
-    },
-    {
-      id: "pending-review",
-      label: "Pending Review",
+      id: "ai-review-pending",
+      label: "Pending Reviews",
       value: String(aiReviewPending),
       icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="h-6 w-6"
-        >
-          <circle cx="12" cy="12" r="9.5" />
-          <path d="M12 7.5V12l3 2" />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 8v4l3 2" />
+          <circle cx="12" cy="12" r="9" />
         </svg>
       ),
     },
     {
-      id: "api-error",
-      label: "API Error",
-      value: "1,5%",
+      id: "ai-activity",
+      label: "Daily Active Members",
+      value: String(activeToday),
       icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="h-6 w-6"
-        >
-          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
-          <line x1="12" y1="9" x2="12" y2="13" />
-          <line x1="12" y1="17" x2="12.01" y2="17" />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 12h4l3-8 4 16 3-8h4" />
+        </svg>
+      ),
+    },
+    {
+      id: "ai-savings-plans",
+      label: "Active Savings Plans",
+      value: String(activeSavingsPlan),
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8 12h8M12 8v8" />
+        </svg>
+      ),
+    },
+    {
+      id: "ai-goal-success",
+      label: "Goal Success Rate",
+      value: `${goalsAchievedPct}%`,
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="1" />
         </svg>
       ),
     },
@@ -744,17 +682,8 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          {/* Right Controls: + Add User & All Status Filter */}
-          <div className="flex flex-wrap items-center gap-2.5 sm:flex-col sm:items-end">
-            <button
-              type="button"
-              suppressHydrationWarning
-              onClick={() => setIsAddUserOpen(true)}
-              className="rounded-xl bg-[#1b4332] px-4 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-[#143326]"
-            >
-              + Add User
-            </button>
-
+          {/* User Status Filter */}
+          <div className="flex flex-wrap items-center gap-2.5 sm:items-end">
             <select
               suppressHydrationWarning
               aria-label="Filter users by status"
@@ -905,6 +834,8 @@ export default function AdminDashboardPage() {
             </div>
           ))}
         </div>
+
+        <AdminAiReviewSection />
       </section>
 
       {/* SECTION 5: NOTIFICATIONS & ADMIN ANNOUNCEMENT */}
@@ -1104,95 +1035,6 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </section>
-
-      {/* MODAL: + ADD USER */}
-      {isAddUserOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="add-user-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f261b]/35 p-4 backdrop-blur-xs"
-        >
-          <div className="w-full max-w-md rounded-[28px] border border-slate-100 bg-white p-7 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h2
-                id="add-user-modal-title"
-                className="text-[19px] font-extrabold text-[#0f2419]"
-              >
-                Add New User
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsAddUserOpen(false)}
-                aria-label="Close modal"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleAddUserSubmit} className="mt-5 space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#4c5e54]">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newUserName}
-                  onChange={(e) => setNewUserName(e.target.value)}
-                  placeholder="e.g. Aulia Rahman"
-                  className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm text-[#10241a] focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#d8f3dc]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#4c5e54]">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={newUserEmail}
-                  onChange={(e) => setNewUserEmail(e.target.value)}
-                  placeholder="e.g. aulia@gmail.com"
-                  className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm text-[#10241a] focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#d8f3dc]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#4c5e54]">
-                  Temporary Password
-                </label>
-                <input
-                  type="password"
-                  minLength={6}
-                  value={newUserPassword}
-                  onChange={(e) => setNewUserPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
-                  className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm text-[#10241a] focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#d8f3dc]"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddUserOpen(false)}
-                  className="rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-[#1b4332] px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#143326]"
-                >
-                  Create User
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Subtle Toast Notification */}
       {toastMessage && (

@@ -3,7 +3,7 @@
 import React, { FormEvent, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { dashboardApi } from "@/services/api";
+import { profileApi } from "@/services/api";
 
 type AdminSettingsTab = "profile" | "security";
 
@@ -94,7 +94,7 @@ export default function AdminSettingsPage() {
         : null;
     if (token && token !== "demo-token") {
       try {
-        await dashboardApi.updateProfile({
+        await profileApi.update({
           name: profile.fullName.trim(),
           email: profile.email.trim(),
         });

@@ -7,9 +7,9 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="celengance-landing-canvas relative min-h-screen w-full text-[#10241a]">
-      <Sidebar autoHide />
-      <div className="min-h-screen w-full">{children}</div>
+    <div className="celengance-landing-canvas flex min-h-screen w-full text-[#10241a]">
+      <Sidebar autoHide={false} className="hidden shrink-0 lg:flex" />
+      <div className="min-h-screen min-w-0 flex-1">{children}</div>
     </div>
   );
 }

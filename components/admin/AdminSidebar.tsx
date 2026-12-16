@@ -3,7 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   AdminSectionId,
   useAdminSection,
@@ -55,7 +55,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   },
   {
     id: "ai-consultant",
-    label: "AI Consultant",
+    label: "AI Consultant Monitoring",
     href: "/admin#ai-consultant",
     icon: (
       <svg
@@ -108,14 +108,23 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { activeSection, setActiveSection } = useAdminSection();
   const isOnSettingsRoute = Boolean(pathname?.startsWith("/admin/settings"));
+  const isOnAdminDashboard = pathname === "/admin";
+
+  const handleAdminSignOut = () => {
+    localStorage.removeItem("celengance_token");
+    localStorage.removeItem("celengance_user");
+    window.dispatchEvent(new Event("celengance-user-updated"));
+    router.replace("/admin-login");
+  };
 
   const handleSectionClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     sectionId: AdminSectionId
   ) => {
-    if (isOnSettingsRoute) {
+    if (!isOnAdminDashboard) {
       setActiveSection(sectionId);
       return;
     }
@@ -160,7 +169,7 @@ export default function AdminSidebar() {
           {ADMIN_NAV_ITEMS.map((item) => {
             const isActive = item.isSettings
               ? isOnSettingsRoute
-              : !isOnSettingsRoute && activeSection === item.id;
+              : isOnAdminDashboard && activeSection === item.id;
 
             const itemClasses = `group flex items-center gap-3.5 rounded-xl px-4 py-3 text-[14px] transition-all duration-200 ${
               isActive
@@ -212,13 +221,14 @@ export default function AdminSidebar() {
 
       {/* Bottom Compact Footer Link */}
       <div className="mt-auto pt-6">
-        <Link
-          href="/dashboard"
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-[#1b4332]"
+        <button
+          type="button"
+          onClick={handleAdminSignOut}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50/60 hover:text-rose-700"
         >
-          <span>User Dashboard</span>
-          <span aria-hidden="true">→</span>
-        </Link>
+          <span>Sign Out Admin</span>
+          <span aria-hidden="true">↗</span>
+        </button>
       </div>
     </aside>
   );

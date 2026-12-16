@@ -110,6 +110,12 @@ export default function Footer() {
                 </li>
               ))}
             </ul>
+            <Link
+              href="/admin-login"
+              className="mt-6 inline-flex items-center justify-center rounded-full border border-white/30 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              Admin Login
+            </Link>
           </div>
 
           {/* Right Column: Say hello! */}

@@ -443,7 +443,7 @@ export default function LandingSections() {
 
               <div className="mt-5">
                 <Link
-                  href="/sign-up"
+                  href="/sign-in"
                   className="inline-flex items-center gap-2 rounded-full bg-[#fb6f92] px-5 py-2.5 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(251,111,146,0.28)] transition-colors hover:bg-[#eb5a7f]"
                 >
                   Try AI Assistant <span aria-hidden="true">→</span>
@@ -646,7 +646,7 @@ export default function LandingSections() {
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                 <Link
-                  href="/sign-up"
+                  href="/sign-in"
                   className="inline-flex items-center gap-2 rounded-full bg-[#1b4332] px-8 py-4 text-[14.5px] font-semibold text-white shadow-[0_14px_30px_rgba(27,67,50,0.24)] transition-all hover:bg-[#143326] active:scale-[0.98]"
                 >
                   Create Free Account

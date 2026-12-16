@@ -1,14 +1,20 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ExpenseDonutChart, {
   ExpenseSlice,
 } from "@/components/dashboard/ExpenseDonutChart";
 import {
+  aiApi,
+  ApiNotification,
+  ApiTransaction,
   dashboardApi,
+  FinancialHealth,
+  getApiErrorMessage,
   goalsApi,
+  notificationsApi,
   transactionsApi,
 } from "@/services/api";
 
@@ -23,82 +29,69 @@ interface RecentTxItem {
 
 type PeriodKey = "This Month" | "Last Month" | "This Quarter";
 
-const EXPENSE_DATA_BY_PERIOD: Record<
-  PeriodKey,
-  { total: number; slices: ExpenseSlice[] }
-> = {
-  "This Month": {
-    total: 8300000,
-    slices: [
-      { name: "Food & Dining", percentage: 28, amount: 2324000, color: "#f472b6" },
-      { name: "Transportation", percentage: 18, amount: 1494000, color: "#fb7185" },
-      { name: "Shopping", percentage: 15, amount: 1245000, color: "#fb923c" },
-      { name: "Bills & Utilities", percentage: 12, amount: 996000, color: "#facc15" },
-      { name: "Entertainment", percentage: 8, amount: 664000, color: "#c4b5fd" },
-      { name: "Others", percentage: 19, amount: 1577000, color: "#b6c0ba" },
-    ],
-  },
-  "Last Month": {
-    total: 7650000,
-    slices: [
-      { name: "Food & Dining", percentage: 25, amount: 1912500, color: "#f472b6" },
-      { name: "Transportation", percentage: 20, amount: 1530000, color: "#fb7185" },
-      { name: "Shopping", percentage: 17, amount: 1300500, color: "#fb923c" },
-      { name: "Bills & Utilities", percentage: 14, amount: 1071000, color: "#facc15" },
-      { name: "Entertainment", percentage: 9, amount: 688500, color: "#c4b5fd" },
-      { name: "Others", percentage: 15, amount: 1147500, color: "#b6c0ba" },
-    ],
-  },
-  "This Quarter": {
-    total: 23900000,
-    slices: [
-      { name: "Food & Dining", percentage: 27, amount: 6453000, color: "#f472b6" },
-      { name: "Transportation", percentage: 19, amount: 4541000, color: "#fb7185" },
-      { name: "Shopping", percentage: 16, amount: 3824000, color: "#fb923c" },
-      { name: "Bills & Utilities", percentage: 13, amount: 3107000, color: "#facc15" },
-      { name: "Entertainment", percentage: 8, amount: 1912000, color: "#c4b5fd" },
-      { name: "Others", percentage: 17, amount: 4063000, color: "#b6c0ba" },
-    ],
-  },
-};
-
-const DEFAULT_RECENT_TRANSACTIONS: RecentTxItem[] = [
-  {
-    id: "tx-1",
-    title: "Starbucks",
-    category: "Food & Dining",
-    amountLabel: "-Rp 75.000",
-    timeLabel: "Today, 09:24",
-    circleBg: "#f5c4e2",
-  },
-  {
-    id: "tx-2",
-    title: "Gojek",
-    category: "Transportation",
-    amountLabel: "-Rp 32.000",
-    timeLabel: "Today, 08:12",
-    circleBg: "#fba5a5",
-  },
-  {
-    id: "tx-3",
-    title: "Salary",
-    category: "Income",
-    amountLabel: "-Rp 12.500.000",
-    timeLabel: "Yesterday, 17:00",
-    circleBg: "#bbf7c4",
-  },
-  {
-    id: "tx-4",
-    title: "Disney+",
-    category: "Entertainment",
-    amountLabel: "-Rp 54.000",
-    timeLabel: "16 Sep 2026",
-    circleBg: "#ddd6fe",
-  },
+const EXPENSE_COLORS = [
+  "#f472b6",
+  "#fb7185",
+  "#fb923c",
+  "#facc15",
+  "#c4b5fd",
+  "#b6c0ba",
 ];
+
+function isInPeriod(value: string, period: PeriodKey, now = new Date()): boolean {
+  const date = new Date(`${value.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return false;
+  if (period === "This Month") {
+    return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+  }
+  if (period === "Last Month") {
+    const previousMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return date.getFullYear() === previousMonth.getFullYear() &&
+      date.getMonth() === previousMonth.getMonth();
+  }
+  const quarterStartMonth = Math.floor(now.getMonth() / 3) * 3;
+  return date >= new Date(now.getFullYear(), quarterStartMonth, 1) &&
+    date <= now;
+}
+
+function getExpenseBreakdown(
+  transactions: ApiTransaction[],
+  period: PeriodKey,
+): { total: number; slices: ExpenseSlice[] } {
+  const totals = new Map<string, number>();
+  transactions
+    .filter((transaction) =>
+      transaction.type === "expense" &&
+      isInPeriod(transaction.transaction_date, period)
+    )
+    .forEach((transaction) => {
+      const category = transaction.category_name || "Others";
+      totals.set(category, (totals.get(category) ?? 0) + Number(transaction.amount || 0));
+    });
+
+  const total = [...totals.values()].reduce((sum, amount) => sum + amount, 0);
+  const slices = [...totals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, amount], index) => ({
+      name,
+      amount,
+      percentage: total > 0 ? Math.round((amount / total) * 100) : 0,
+      color: EXPENSE_COLORS[index % EXPENSE_COLORS.length],
+    }));
+
+  return { total, slices };
+}
 
 function formatRupiah(amount: number): string {
   return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+}
+
+function getFinancialHealthBadgeClass(score: number | null): string {
+  if (score === null) return "bg-slate-100 text-slate-600";
+  if (score >= 90) return "bg-[#d8f3dc] text-[#1f6e3d]";
+  if (score >= 70) return "bg-emerald-100 text-emerald-800";
+  if (score >= 50) return "bg-amber-100 text-amber-800";
+  return "bg-rose-100 text-rose-800";
 }
 
 function getCategoryCircleColor(category: string, type: "income" | "expense") {
@@ -123,92 +116,121 @@ function getStoredDisplayName(): string {
   }
 }
 
+function subscribeToDisplayNameChange(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+}
+
 export default function DashboardPage() {
   const router = useRouter();
-  const [userName] = useState<string>(() => getStoredDisplayName());
+  const userName = useSyncExternalStore(
+    subscribeToDisplayNameChange,
+    getStoredDisplayName,
+    () => "User",
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [hideBalance, setHideBalance] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>("This Month");
   const [showNotifPopover, setShowNotifPopover] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
-  // Core Financial Metrics (default matching reference mockup, hydrated via backend services)
-  const [balance, setBalance] = useState(4200000);
-  const [monthlyIncome, setMonthlyIncome] = useState(12500000);
-  const [monthlyExpenses, setMonthlyExpenses] = useState(8300000);
-  const [monthlySavings, setMonthlySavings] = useState(4200000);
-  const [investments] = useState(6100000);
-
-  const [goalSaved, setGoalSaved] = useState(120000000);
-  const [goalTarget, setGoalTarget] = useState(200000000);
-  const [transactions, setTransactions] = useState<RecentTxItem[]>(
-    DEFAULT_RECENT_TRANSACTIONS
-  );
+  const [balance, setBalance] = useState(0);
+  const [activeGoals, setActiveGoals] = useState(0);
+  const [goalSaved, setGoalSaved] = useState(0);
+  const [goalTarget, setGoalTarget] = useState(0);
+  const [goalDeadline, setGoalDeadline] = useState<string | null>(null);
+  const [allTransactions, setAllTransactions] = useState<ApiTransaction[]>([]);
+  const [financialHealth, setFinancialHealth] = useState<FinancialHealth | null>(null);
+  const [isFinancialHealthLoading, setIsFinancialHealthLoading] = useState(true);
+  const [notifications, setNotifications] = useState<ApiNotification[] | null>(null);
+  const [dataError, setDataError] = useState("");
 
   useEffect(() => {
+    const storedUser = localStorage.getItem("celengance_user");
+    if (storedUser) {
+      try {
+        const user = JSON.parse(storedUser) as { role?: string };
+        if (user.role === "admin") {
+          router.replace("/admin");
+          return;
+        }
+      } catch {
+        // Continue to the user dashboard when stored user data is invalid.
+      }
+    }
+
     const token =
       typeof window !== "undefined"
         ? localStorage.getItem("celengance_token")
         : null;
-    if (!token || token === "demo-token") return;
+    if (!token) {
+      router.replace("/sign-in");
+      return;
+    }
+    Promise.allSettled([
+      dashboardApi.summary(),
+      goalsApi.list(),
+      transactionsApi.list(),
+      aiApi.financialHealth(),
+    ]).then(([summaryResult, goalsResult, transactionsResult, healthResult]) => {
+      const errors: string[] = [];
+      if (summaryResult.status === "fulfilled") {
+        setBalance(Number(summaryResult.value.data.data.balance) || 0);
+      } else {
+        errors.push(getApiErrorMessage(summaryResult.reason, "Ringkasan gagal dimuat."));
+      }
 
-    dashboardApi
-      .summary()
-      .then((res) => {
-        const summary = res.data?.data;
-        if (!summary) return;
-        const inc = Number(summary.income);
-        const exp = Number(summary.expense);
-        const bal = Number(summary.balance);
-        if (inc > 0) setMonthlyIncome(inc);
-        if (exp > 0) setMonthlyExpenses(exp);
-        if (bal > 0) setBalance(bal);
-        if (inc > 0 && exp >= 0 && inc > exp) setMonthlySavings(inc - exp);
-      })
-      .catch(() => {
-        // Keep seeded defaults when API is unreachable
-      });
-
-    goalsApi
-      .list()
-      .then((res) => {
-        const list = res.data?.data;
-        if (!Array.isArray(list) || list.length === 0) return;
-        const totalCurrent = list.reduce(
-          (sum, g) => sum + (Number(g.current_amount) || 0),
-          0
+      if (goalsResult.status === "fulfilled") {
+        const list = goalsResult.value.data.data;
+        setActiveGoals(list.length);
+        setGoalSaved(list.reduce((sum, goal) => sum + Number(goal.current_amount || 0), 0));
+        setGoalTarget(list.reduce((sum, goal) => sum + Number(goal.target_amount || 0), 0));
+        setGoalDeadline(
+          list
+            .map((goal) => goal.deadline)
+            .filter((deadline): deadline is string => Boolean(deadline))
+            .sort()[0] ?? null,
         );
-        const totalTarget = list.reduce(
-          (sum, g) => sum + (Number(g.target_amount) || 0),
-          0
-        );
-        if (totalTarget > 0) {
-          setGoalSaved(totalCurrent);
-          setGoalTarget(totalTarget);
-        }
-      })
-      .catch(() => {});
+      } else {
+        errors.push(getApiErrorMessage(goalsResult.reason, "Target tabungan gagal dimuat."));
+      }
 
-    transactionsApi
-      .list()
-      .then((res) => {
-        const list = res.data?.data;
-        if (!Array.isArray(list) || list.length === 0) return;
-        const mapped: RecentTxItem[] = list.slice(0, 4).map((tx) => ({
-          id: String(tx.id),
-          title: tx.description || tx.category_name || "Transaction",
-          category:
-            tx.category_name || (tx.type === "income" ? "Income" : "Others"),
-          amountLabel: `${tx.type === "income" ? "+" : "-"}${formatRupiah(
-            Number(tx.amount) || 0
-          )}`,
-          timeLabel: tx.transaction_date?.slice(0, 10) || "Recent",
-          circleBg: getCategoryCircleColor(tx.category_name || "", tx.type),
-        }));
-        setTransactions(mapped);
-      })
-      .catch(() => {});
-  }, []);
+      if (transactionsResult.status === "fulfilled") {
+        setAllTransactions(transactionsResult.value.data.data);
+      } else {
+        errors.push(getApiErrorMessage(transactionsResult.reason, "Transaksi gagal dimuat."));
+      }
+
+      if (healthResult.status === "fulfilled") {
+        setFinancialHealth(healthResult.value.data.data);
+      } else {
+        errors.push(
+          getApiErrorMessage(
+            healthResult.reason,
+            "Skor kesehatan finansial gagal dimuat.",
+          ),
+        );
+      }
+      setIsFinancialHealthLoading(false);
+
+      setDataError(errors.join(" "));
+    });
+  }, [router]);
+
+  const monthlyTransactions = useMemo(
+    () => allTransactions.filter((tx) => isInPeriod(tx.transaction_date, "This Month")),
+    [allTransactions],
+  );
+  const monthlyIncome = monthlyTransactions.reduce(
+    (sum, tx) => sum + (tx.type === "income" ? Number(tx.amount) : 0),
+    0,
+  );
+  const monthlyExpenses = monthlyTransactions.reduce(
+    (sum, tx) => sum + (tx.type === "expense" ? Number(tx.amount) : 0),
+    0,
+  );
+  const monthlySavings = monthlyIncome - monthlyExpenses;
 
   const goalPercentage = useMemo(() => {
     if (goalTarget <= 0) return 0;
@@ -216,17 +238,50 @@ export default function DashboardPage() {
   }, [goalSaved, goalTarget]);
 
   const filteredTransactions = useMemo(() => {
+    const recent: RecentTxItem[] = [...allTransactions]
+      .sort(
+        (left, right) =>
+          right.transaction_date.slice(0, 10).localeCompare(left.transaction_date.slice(0, 10)) ||
+          right.id - left.id,
+      )
+      .slice(0, 4)
+      .map((tx) => ({
+        id: String(tx.id),
+        title: tx.description || tx.category_name || "Transaction",
+        category: tx.category_name || (tx.type === "income" ? "Income" : "Others"),
+        amountLabel: `${tx.type === "income" ? "+" : "-"}${formatRupiah(Number(tx.amount) || 0)}`,
+        timeLabel: tx.transaction_date?.slice(0, 10) || "",
+        circleBg: getCategoryCircleColor(tx.category_name || "", tx.type),
+      }));
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return transactions;
-    return transactions.filter(
+    if (!q) return recent;
+    return recent.filter(
       (tx) =>
         tx.title.toLowerCase().includes(q) ||
         tx.category.toLowerCase().includes(q) ||
         tx.timeLabel.toLowerCase().includes(q)
     );
-  }, [searchQuery, transactions]);
+  }, [searchQuery, allTransactions]);
 
-  const activePeriodData = EXPENSE_DATA_BY_PERIOD[selectedPeriod];
+  const activePeriodData = useMemo(
+    () => getExpenseBreakdown(allTransactions, selectedPeriod),
+    [allTransactions, selectedPeriod],
+  );
+  const deadlineLabel = goalDeadline
+    ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(
+        new Date(`${goalDeadline.slice(0, 10)}T00:00:00`),
+      )
+    : "No deadline set";
+  const deadlineRemaining = goalDeadline
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(`${goalDeadline.slice(0, 10)}T00:00:00`).getTime() -
+            new Date(new Date().toDateString()).getTime()) /
+            86400000,
+        ),
+      )
+    : null;
   const initial = userName.charAt(0).toUpperCase() || "U";
 
   const handleLogout = () => {
@@ -242,7 +297,7 @@ export default function DashboardPage() {
       id: "income",
       label: "Monthly Income",
       value: formatRupiah(monthlyIncome),
-      trend: "↑ 8% from last month",
+      trend: "Dari transaksi tercatat",
       barColor: "bg-[#2d8a4e]",
       labelColor: "text-[#2d8a4e]",
       trendColor: "text-[#2d8a4e]",
@@ -251,7 +306,7 @@ export default function DashboardPage() {
       id: "expenses",
       label: "Monthly Expenses",
       value: formatRupiah(monthlyExpenses),
-      trend: "↑ 8% from last month",
+      trend: "Dari transaksi tercatat",
       barColor: "bg-[#fb6f92]",
       labelColor: "text-[#fb6f92]",
       trendColor: "text-[#fb6f92]",
@@ -260,16 +315,16 @@ export default function DashboardPage() {
       id: "savings",
       label: "Monthly Savings",
       value: formatRupiah(monthlySavings),
-      trend: "↑ 20% from last month",
+      trend: "Pendapatan dikurangi pengeluaran",
       barColor: "bg-[#1b4332]",
       labelColor: "text-[#1b4332]",
       trendColor: "text-[#2d6a4f]",
     },
     {
-      id: "investments",
-      label: "Investments",
-      value: formatRupiah(investments),
-      trend: "↑ 15% from last month",
+      id: "active-goals",
+      label: "Active Savings Goals",
+      value: String(activeGoals),
+      trend: "Dari target tabungan Anda",
       barColor: "bg-[#143326]",
       labelColor: "text-[#143326]",
       trendColor: "text-[#2d6a4f]",
@@ -310,9 +365,20 @@ export default function DashboardPage() {
           <div className="relative">
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 setShowNotifPopover((prev) => !prev);
                 setShowUserMenu(false);
+                if (!notifications) {
+                  try {
+                    const response = await notificationsApi.list();
+                    setNotifications(response.data.data);
+                  } catch (requestError: unknown) {
+                    setDataError(
+                      getApiErrorMessage(requestError, "Notifikasi gagal dimuat."),
+                    );
+                    setNotifications([]);
+                  }
+                }
               }}
               aria-label="Notifications"
               className="relative flex h-10 w-10 items-center justify-center rounded-full text-[#1f3128] transition-colors hover:bg-white/80"
@@ -329,22 +395,25 @@ export default function DashboardPage() {
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-400 ring-2 ring-[#fcfdfc]" />
             </button>
 
             {showNotifPopover && (
               <div className="absolute right-0 z-30 mt-2 w-72 rounded-2xl border border-slate-100 bg-white p-4 shadow-[0_18px_46px_rgba(20,51,38,0.12)]">
                 <p className="text-xs font-bold text-[#10241a]">Notifications</p>
-                <div className="mt-2.5 space-y-2 text-xs">
-                  <div className="rounded-xl bg-rose-50/80 p-2.5 text-[#5b3843]">
-                    <strong className="text-rose-500">AI Insight:</strong> Food
-                    spending increased 12% this month.
-                  </div>
-                  <div className="rounded-xl bg-emerald-50/70 p-2.5 text-[#1b4332]">
-                    <strong>Goals:</strong> Total progress reached{" "}
-                    {goalPercentage}%.
-                  </div>
-                </div>
+                {notifications === null ? (
+                  <p className="mt-2.5 text-xs text-slate-500">Loading notifications...</p>
+                ) : notifications.length ? (
+                  <ul className="mt-2.5 max-h-64 space-y-2 overflow-y-auto text-xs">
+                    {notifications.slice(0, 5).map((notification) => (
+                      <li key={notification.id} className="rounded-xl bg-emerald-50/70 p-2.5 text-[#1b4332]">
+                        <strong>{notification.title}</strong>
+                        <p className="mt-1">{notification.body}</p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2.5 text-xs text-slate-500">You have no notifications.</p>
+                )}
               </div>
             )}
           </div>
@@ -402,13 +471,16 @@ export default function DashboardPage() {
         </div>
       </header>
 
+      {dataError && (
+        <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
+          {dataError}
+        </p>
+      )}
+
       {/* GREETING SECTION */}
       <section className="mt-6">
-        <p className="text-[12.5px] font-medium text-[#6f7f76]">
-          Sunday, 20 September 2026
-        </p>
         <h1 className="mt-0.5 text-[30px] font-extrabold leading-tight tracking-[-0.03em] text-[#0e261a] sm:text-[36px]">
-          Good morning, {userName}!
+          Hello, {userName}!
         </h1>
         <p className="mt-1 text-[13.5px] text-[#6d7d74]">
           Here&apos;s your financial overview today
@@ -500,13 +572,13 @@ export default function DashboardPage() {
 
             <div className="mt-2 flex flex-wrap items-center gap-2.5">
               <span className="text-[28px] font-extrabold leading-none tracking-tight text-[#0f2419]">
-                82
+                {financialHealth?.score ?? (isFinancialHealthLoading ? "..." : "--")}
               </span>
-              <span className="rounded-full bg-[#d8f3dc] px-2.5 py-0.5 text-[11px] font-bold text-[#1f6e3d]">
-                Excellent
+              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${getFinancialHealthBadgeClass(financialHealth?.score ?? null)}`}>
+                {financialHealth?.category ?? (isFinancialHealthLoading ? "Analyzing..." : "Unavailable")}
               </span>
-              <span className="text-[11.5px] font-semibold text-[#2d8a4e]">
-                ↑ 5% from last month
+              <span className="text-[11.5px] font-semibold text-[#6d7d74]">
+                {financialHealth ? "AI assessment" : "Based on your financial data"}
               </span>
             </div>
           </div>
@@ -560,30 +632,34 @@ export default function DashboardPage() {
             </div>
 
             <div className="mt-3 flex items-center justify-between text-[11.5px] font-medium text-[#7b8a82]">
-              <span>Target: Dec 2028</span>
-              <span>1y 3m left</span>
+              <span>Target: {deadlineLabel}</span>
+              <span>
+                {deadlineRemaining === null
+                  ? `${activeGoals} active goals`
+                  : `${deadlineRemaining} days left`}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Card 3 (Right): AI Recommendation (Soft Blush Pink) */}
+        {/* Card 3 (Right): AI entry point */}
         <div className="flex flex-col justify-between rounded-[24px] border border-rose-100 bg-rose-50/80 p-5 shadow-[0_10px_28px_rgba(251,111,146,0.08)] lg:col-span-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#fb6f92]">
               <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white text-[10px] text-[#fb6f92] shadow-2xs">
                 ✦
               </span>
-              <span>AI Recommendation</span>
+              <span>AI Financial Assistant</span>
             </div>
 
             <h2 className="mt-3 text-[15.5px] font-extrabold leading-snug text-[#111c16]">
-              Your spending on food increased 12% this month
+              Get guidance based on your financial activity
             </h2>
           </div>
 
           <div className="mt-5 flex items-end justify-between gap-3">
             <p className="max-w-[175px] text-[11.5px] leading-snug text-[#79686e]">
-              Try reducing dining expenses to reach your goals faster
+              Ask the assistant about your transactions and savings goals.
             </p>
             <Link
               href="/ai-insight"
@@ -656,7 +732,11 @@ export default function DashboardPage() {
 
             {/* 3-Column Legend: Dot+Category | % | Rupiah */}
             <ul className="w-full flex-1 space-y-3">
-              {activePeriodData.slices.map((slice) => (
+              {activePeriodData.slices.length === 0 ? (
+                <li className="py-8 text-center text-sm text-[#75857d]">
+                  No expense transactions recorded for this period.
+                </li>
+              ) : activePeriodData.slices.map((slice) => (
                 <li
                   key={slice.name}
                   className="grid grid-cols-[1fr_auto_auto] items-center gap-3 text-[12.5px]"
@@ -698,7 +778,9 @@ export default function DashboardPage() {
           <div className="mt-5 space-y-4">
             {filteredTransactions.length === 0 ? (
               <p className="py-10 text-center text-[13px] text-[#75857d]">
-                No transactions match &ldquo;{searchQuery}&rdquo;.
+                {searchQuery
+                  ? `No transactions match “${searchQuery}”.`
+                  : "No transactions recorded yet."}
               </p>
             ) : (
               filteredTransactions.map((tx) => (

@@ -7,8 +7,8 @@ export const metadata: Metadata = {
   title: "Celengance | Financial clarity",
   description: "Personal finance dashboard untuk hidup yang lebih terencana.",
   icons: {
-    icon: "/images/Vector@2x.webp",
-    shortcut: "/images/Vector@2x.webp",
+    icon: "/favicon.ico",
+    shortcut: "/favicon.ico",
     apple: "/images/Vector@2x.webp",
   },
 };

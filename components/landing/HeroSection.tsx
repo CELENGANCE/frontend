@@ -105,18 +105,18 @@ export default function HeroSection() {
               {/* CTA Buttons */}
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <Link
-                  href="/sign-up"
+                  href="/sign-in"
                   className="inline-flex items-center gap-2 rounded-full bg-[#1b4332] px-7 py-3.5 text-[14px] font-semibold text-white shadow-[0_12px_26px_rgba(27,67,50,0.24)] transition-all hover:bg-[#143326] active:scale-[0.98]"
                 >
                   Start Planning
                   <span aria-hidden="true">→</span>
                 </Link>
-                <a
-                  href="#how-it-works"
+                <Link
+                  href="/sign-in"
                   className="inline-flex items-center justify-center rounded-full border border-slate-200/90 bg-white px-7 py-3.5 text-[14px] font-semibold text-[#143326] shadow-[0_8px_20px_rgba(20,51,38,0.06)] transition-all hover:border-[#c8dfd0] hover:bg-[#f6faf7]"
                 >
                   See How It Works
-                </a>
+                </Link>
               </div>
 
               {/* 3 Stats Row */}
@@ -228,12 +228,12 @@ export default function HeroSection() {
                   <p className="mt-1.5 text-[11px] leading-relaxed text-[#6b7871]">
                     by reducing dining out and subscription costs
                   </p>
-                  <a
-                    href="#ai-insight"
+                  <Link
+                    href="/sign-in"
                     className="mt-3.5 inline-flex items-center gap-1 rounded-full bg-[#fb6f92] px-4 py-1.5 text-[11.5px] font-semibold text-white shadow-[0_6px_14px_rgba(251,111,146,0.28)] transition-colors hover:bg-[#f0567d]"
                   >
                     See Details <span aria-hidden="true">→</span>
-                  </a>
+                  </Link>
                 </div>
 
                 {/* Floating Card 3 (Bottom-Right Overlap): House Goal 60% */}

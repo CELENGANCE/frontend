@@ -55,7 +55,7 @@ export default function Navbar() {
           {/* Right: CTA Button & Mobile Menu Toggle */}
           <div className="flex items-center gap-3">
             <Link
-              href="/sign-up"
+              href="/sign-in"
               className="hidden rounded-full bg-[#1b4332] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_6px_18px_rgba(27,67,50,0.2)] transition-all hover:bg-[#143326] active:scale-[0.98] sm:inline-flex"
             >
               Get Started
@@ -119,7 +119,7 @@ export default function Navbar() {
                 Sign In
               </Link>
               <Link
-                href="/sign-up"
+                href="/sign-in"
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center justify-center rounded-full bg-[#1b4332] px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#143326]"
               >

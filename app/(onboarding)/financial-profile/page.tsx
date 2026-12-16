@@ -3,7 +3,11 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import OnboardingNavbar from "@/components/onboarding/OnboardingNavbar";
-import { dashboardApi } from "@/services/api";
+import {
+  aiApi,
+  dashboardApi,
+  getApiErrorMessage,
+} from "@/services/api";
 
 export interface FinancialMetric {
   id: string;
@@ -21,60 +25,93 @@ export interface FinancialProfileData {
   monthlyIncome: number;
   monthlySavings: number;
   monthlyExpenses: number;
-  investments: number;
-  aiInsightTitle: string;
-  aiInsightDescription: string;
+  balance: number;
+  financialSummaryTitle: string;
+  financialSummaryDescription: string;
 }
-
-const DEFAULT_PROFILE: FinancialProfileData = {
-  healthScore: 82,
-  healthStatus: "Excellent",
-  summaryText:
-    "You're on the right track! Keep up the good financial habits.",
-  monthlyIncome: 12500000,
-  monthlySavings: 4200000,
-  monthlyExpenses: 8300000,
-  investments: 6100000,
-  aiInsightTitle: "You have a stable financial foundation",
-  aiInsightDescription:
-    "Your income and spending are well balanced. To reach your goal of buying a house, we recommend increasing your monthly savings by 15% and exploring low-risk investments.",
-};
 
 function formatRupiah(amount: number): string {
   return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
 }
 
 export default function FinancialProfilePage() {
-  const [profile, setProfile] = useState<FinancialProfileData>(DEFAULT_PROFILE);
+  const [profile, setProfile] = useState<FinancialProfileData>({
+    healthScore: 0,
+    healthStatus: "",
+    summaryText: "",
+    monthlyIncome: 0,
+    monthlySavings: 0,
+    monthlyExpenses: 0,
+    balance: 0,
+    financialSummaryTitle: "",
+    financialSummaryDescription: "",
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("celengance_token")
-        : null;
-    if (!token || token === "demo-token") return;
+    if (!localStorage.getItem("celengance_token")) {
+      window.location.replace("/sign-in");
+      return;
+    }
 
-    dashboardApi
-      .summary()
-      .then((res) => {
-        const data = res.data?.data;
-        if (!data) return;
-        const income = Number(data.income) || DEFAULT_PROFILE.monthlyIncome;
-        const expense = Number(data.expense) || DEFAULT_PROFILE.monthlyExpenses;
-        const savings =
-          income > expense
-            ? income - expense
-            : Number(data.balance) || DEFAULT_PROFILE.monthlySavings;
-        setProfile((prev) => ({
-          ...prev,
-          monthlyIncome: income,
-          monthlyExpenses: expense,
-          monthlySavings: savings,
+    Promise.allSettled([
+      dashboardApi.summary(),
+      dashboardApi.financialProfile(),
+      aiApi.financialHealth(),
+    ]).then(([summaryResult, financialProfileResult, healthResult]) => {
+      const errors: string[] = [];
+      const summary =
+        summaryResult.status === "fulfilled" ? summaryResult.value.data.data : null;
+      if (!summary) {
+        errors.push(
+          summaryResult.status === "rejected"
+            ? getApiErrorMessage(summaryResult.reason, "Ringkasan keuangan gagal dimuat.")
+            : "Ringkasan keuangan tidak tersedia.",
+        );
+      }
+
+      const financialProfile =
+        financialProfileResult.status === "fulfilled"
+          ? financialProfileResult.value.data.data
+          : null;
+      if (financialProfileResult.status === "rejected") {
+        errors.push(getApiErrorMessage(financialProfileResult.reason, "Profil keuangan gagal dimuat."));
+      }
+
+      const health =
+        healthResult.status === "fulfilled" ? healthResult.value.data.data : null;
+      if (healthResult.status === "rejected") {
+        errors.push(getApiErrorMessage(healthResult.reason, "Skor kesehatan keuangan gagal dimuat."));
+      }
+
+      if (summary || financialProfile || health) {
+        const monthlyIncome = Number(financialProfile?.income ?? summary?.income ?? 0);
+        const monthlyExpenses = financialProfile
+          ? Number(financialProfile.daily_expense) * 30
+          : Number(summary?.expense ?? 0);
+        setProfile((current) => ({
+          ...current,
+          healthScore: Number(health?.score) || 0,
+          healthStatus: health?.category || "Unavailable",
+          summaryText: health
+            ? `Financial status: ${health.financial_status.replaceAll("_", " ")}.`
+            : "Financial health could not be calculated from your account data.",
+          monthlyIncome,
+          monthlyExpenses,
+          monthlySavings: monthlyIncome - monthlyExpenses,
+          balance: Number(summary?.balance) || 0,
+          financialSummaryTitle: health
+            ? `Financial status: ${health.category}`
+            : "Financial status unavailable",
+          financialSummaryDescription: financialProfile
+            ? `Based on the financial information saved to your account: ${financialProfile.biggest_expense}.`
+            : "Complete your financial profile to get a more complete overview.",
         }));
-      })
-      .catch(() => {
-        // Keep default fallback values if backend is unreachable
-      });
+      }
+      setError(errors.join(" "));
+      setLoading(false);
+    });
   }, []);
 
   const metrics: FinancialMetric[] = [
@@ -82,7 +119,7 @@ export default function FinancialProfilePage() {
       id: "income",
       label: "Monthly Income",
       amount: formatRupiah(profile.monthlyIncome),
-      changeLabel: "↑ 8% from last month",
+      changeLabel: "From your saved profile",
       tone: "positive",
       icon: (
         <svg
@@ -103,7 +140,7 @@ export default function FinancialProfilePage() {
       id: "savings",
       label: "Monthly Savings",
       amount: formatRupiah(profile.monthlySavings),
-      changeLabel: "↑ 20% from last month",
+      changeLabel: "Income minus estimated expenses",
       tone: "positive",
       icon: (
         <svg
@@ -122,9 +159,9 @@ export default function FinancialProfilePage() {
     },
     {
       id: "expenses",
-      label: "Monthly Expenses",
+      label: "Estimated Monthly Expenses",
       amount: formatRupiah(profile.monthlyExpenses),
-      changeLabel: "↑ 8% from last month",
+      changeLabel: "Estimated from daily expense",
       tone: "expense",
       icon: (
         <svg
@@ -142,10 +179,10 @@ export default function FinancialProfilePage() {
       ),
     },
     {
-      id: "investments",
-      label: "Investments",
-      amount: formatRupiah(profile.investments),
-      changeLabel: "↑ 15% from last month",
+      id: "balance",
+      label: "Recorded Balance",
+      amount: formatRupiah(profile.balance),
+      changeLabel: "From transaction records",
       tone: "positive",
       icon: (
         <svg
@@ -170,12 +207,28 @@ export default function FinancialProfilePage() {
   const strokeDashoffset =
     circumference - (profile.healthScore / 100) * circumference;
 
+  if (loading) {
+    return (
+      <div className="celengance-landing-canvas min-h-screen">
+        <OnboardingNavbar />
+        <p className="py-16 text-center text-sm text-slate-500">
+          Loading your financial profile...
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="celengance-landing-canvas min-h-screen pb-14">
       <OnboardingNavbar />
 
       <main className="px-4 pt-8 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-[1060px] rounded-[32px] border border-slate-100/90 bg-white/95 p-7 shadow-[0_22px_60px_rgba(20,51,38,0.06)] sm:p-10 md:p-14">
+          {error && (
+            <p className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
+              {error}
+            </p>
+          )}
           {/* Step Indicator */}
           <div>
             <p className="text-[13.5px] font-semibold text-[#64746b]">
@@ -194,8 +247,7 @@ export default function FinancialProfilePage() {
               Your Financial Profile
             </h1>
             <p className="mt-2.5 max-w-[540px] text-[15px] leading-relaxed text-[#63746b]">
-              Here&apos;s what our AI discovered about your financial situation
-              based on your goal and information
+              Here&apos;s an overview based on the financial data saved to your account.
             </p>
           </div>
 
@@ -252,7 +304,7 @@ export default function FinancialProfilePage() {
                     {profile.healthScore}%
                   </span>
                   <span className="text-[9.5px] font-semibold text-[#75867d]">
-                    Healthy
+                    {profile.healthStatus}
                   </span>
                 </div>
               </div>
@@ -316,15 +368,15 @@ export default function FinancialProfilePage() {
                   </svg>
                 </span>
                 <span className="text-[14px] font-bold text-[#fb6f92]">
-                  AI Insight
+                  Financial Summary
                 </span>
               </div>
 
               <h2 className="mt-3 text-[18px] font-extrabold text-[#111c16]">
-                {profile.aiInsightTitle}
+                {profile.financialSummaryTitle}
               </h2>
               <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#716468]">
-                {profile.aiInsightDescription}
+                {profile.financialSummaryDescription}
               </p>
             </div>
 

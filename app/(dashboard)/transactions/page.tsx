@@ -1,12 +1,19 @@
 "use client";
 
-import React, { FormEvent, useEffect, useMemo, useState } from "react";
+import React, { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ApiNotification,
+  aiApi,
   Category,
   dashboardApi,
+  getApiErrorMessage,
+  ApiGoal,
+  goalsApi,
+  notificationsApi,
+  ReceiptExtraction,
   transactionsApi,
 } from "@/services/api";
 import {
@@ -15,94 +22,6 @@ import {
   TransactionType,
 } from "@/types/transaction";
 
-const INITIAL_TRANSACTIONS: TransactionItem[] = [
-  {
-    id: "tx-1",
-    date: "2026-09-20",
-    title: "Starbucks",
-    subtitle: "Iced Latte",
-    category: "Food & Dining",
-    type: "Expense",
-    amount: 75000,
-    amountDisplayOverride: "- Rp 75.000",
-  },
-  {
-    id: "tx-2",
-    date: "2026-09-20",
-    title: "Gojek",
-    subtitle: "GoRide",
-    category: "Transportation",
-    type: "Expense",
-    amount: 32000,
-    amountDisplayOverride: "-Rp 32.000",
-  },
-  {
-    id: "tx-3",
-    date: "2026-09-19",
-    title: "Salary",
-    subtitle: "September Salary",
-    category: "Income",
-    type: "Income",
-    amount: 12500000,
-    amountDisplayOverride: "-Rp 12.500.000",
-  },
-  {
-    id: "tx-4",
-    date: "2026-09-18",
-    title: "Disney+",
-    subtitle: "Subscription",
-    category: "Entertainment",
-    type: "Expense",
-    amount: 54000,
-    amountDisplayOverride: "-Rp 54.000",
-  },
-  {
-    id: "tx-5",
-    date: "2026-09-18",
-    title: "Tokopedia",
-    subtitle: "Wireless Mouse",
-    category: "Shopping",
-    type: "Expense",
-    amount: 250000,
-    amountDisplayOverride: "-Rp 250.000",
-  },
-  {
-    id: "tx-6",
-    date: "2026-09-17",
-    title: "Shell",
-    subtitle: "Fuel",
-    category: "Transportation",
-    type: "Expense",
-    amount: 300000,
-    amountDisplayOverride: "-Rp 300.000",
-  },
-  {
-    id: "tx-7",
-    date: "2026-09-16",
-    title: "McDonald's",
-    subtitle: "Big Mac",
-    category: "Food & Dining",
-    type: "Expense",
-    amount: 85000,
-    amountDisplayOverride: "-Rp 85.000",
-  },
-];
-
-const QUICK_PROMPTS = [
-  "Why did my food spending increase?",
-  "Show my expenses this month",
-  "Give me a saving tip",
-];
-
-const CATEGORY_OPTIONS: TransactionCategory[] = [
-  "Food & Dining",
-  "Transportation",
-  "Income",
-  "Entertainment",
-  "Shopping",
-  "Others",
-];
-
 function formatRupiah(amount: number): string {
   return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
 }
@@ -110,7 +29,7 @@ function formatRupiah(amount: number): string {
 function formatDateParts(dateStr: string): { day: string; month: string } {
   const parsed = new Date(`${dateStr}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) {
-    return { day: "20", month: "SEP" };
+    return { day: "--", month: "---" };
   }
   return {
     day: String(parsed.getDate()).padStart(2, "0"),
@@ -122,7 +41,7 @@ function formatDateParts(dateStr: string): { day: string; month: string } {
 
 function getMonthKey(dateStr: string): string {
   const parsed = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return "Sep 2026";
+  if (Number.isNaN(parsed.getTime())) return "";
   return parsed.toLocaleDateString("en-US", {
     month: "short",
     year: "numeric",
@@ -165,6 +84,18 @@ function getCategoryVisual(category: string): {
         pillBg: "bg-[#fed7aa]/85",
         pillText: "text-[#8a4314]",
       };
+    case "Bills & Utilities":
+      return {
+        circleBg: "#fef08a",
+        pillBg: "bg-[#fef08a]/85",
+        pillText: "text-[#854d0e]",
+      };
+    case "Health":
+      return {
+        circleBg: "#bfdbfe",
+        pillBg: "bg-[#bfdbfe]/85",
+        pillText: "text-[#1e40af]",
+      };
     default:
       return {
         circleBg: "#d8f3dc",
@@ -192,19 +123,25 @@ function normalizeCategory(
   if (lower.includes("shop") || lower.includes("belanja")) {
     return "Shopping";
   }
+  if (lower.includes("bill") || lower.includes("tagihan")) {
+    return "Bills & Utilities";
+  }
+  if (lower.includes("health") || lower.includes("kesehatan")) {
+    return "Health";
+  }
   return "Others";
 }
 
 function getStoredUserName(): string {
-  if (typeof window === "undefined") return "Amril";
+  if (typeof window === "undefined") return "User";
   try {
     const raw = localStorage.getItem("celengance_user");
-    if (!raw) return "Amril";
+    if (!raw) return "User";
     const parsed = JSON.parse(raw) as { name?: string };
     const first = parsed.name?.trim().split(/\s+/)[0];
-    return first || "Amril";
+    return first || "User";
   } catch {
-    return "Amril";
+    return "User";
   }
 }
 
@@ -215,23 +152,21 @@ export default function TransactionsPage() {
   // Top & Filter states
   const [topSearch, setTopSearch] = useState("");
   const [tableSearch, setTableSearch] = useState("");
-  const [selectedMonth, setSelectedMonth] = useState("Sep 2026");
+  const [selectedMonth, setSelectedMonth] = useState("All Months");
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
   const [hideBalance, setHideBalance] = useState(false);
   const [showNotifPopover, setShowNotifPopover] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   // Financial Summary & Transactions state
-  const [balance, setBalance] = useState(4200000);
-  const [monthlyIncome, setMonthlyIncome] = useState(12500000);
-  const [monthlyExpenses, setMonthlyExpenses] = useState(8300000);
-  const [transactions, setTransactions] =
-    useState<TransactionItem[]>(INITIAL_TRANSACTIONS);
+  const [balance, setBalance] = useState(0);
+  const [monthlyIncome, setMonthlyIncome] = useState(0);
+  const [monthlyExpenses, setMonthlyExpenses] = useState(0);
+  const [transactions, setTransactions] = useState<TransactionItem[]>([]);
   const [apiCategories, setApiCategories] = useState<Category[]>([]);
-
-  // Interactive AI Assistant Mini Chat
-  const [aiInput, setAiInput] = useState("");
-  const [aiReply, setAiReply] = useState<string | null>(null);
+  const [goals, setGoals] = useState<ApiGoal[]>([]);
+  const [notifications, setNotifications] = useState<ApiNotification[] | null>(null);
+  const [dataError, setDataError] = useState("");
 
   // Add Transaction Modal state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -241,60 +176,72 @@ export default function TransactionsPage() {
   const [formCategory, setFormCategory] =
     useState<TransactionCategory>("Food & Dining");
   const [formAmount, setFormAmount] = useState("");
-  const [formDate, setFormDate] = useState("2026-09-20");
+  const [formDate, setFormDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isScanningReceipt, setIsScanningReceipt] = useState(false);
+  const [receiptStatus, setReceiptStatus] = useState("");
+  const [selectedGoalIds, setSelectedGoalIds] = useState<number[]>([]);
   const [toastMessage, setToastMessage] = useState("");
+  const receiptInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Hydrate live data from backend API if logged in
   useEffect(() => {
     const token =
       typeof window !== "undefined"
         ? localStorage.getItem("celengance_token")
         : null;
-    if (!token || token === "demo-token") return;
+    if (!token) {
+      router.replace("/sign-in");
+      return;
+    }
 
-    dashboardApi
-      .summary()
-      .then((res) => {
-        const s = res.data?.data;
-        if (!s) return;
-        if (Number(s.balance) > 0) setBalance(Number(s.balance));
-        if (Number(s.income) > 0) setMonthlyIncome(Number(s.income));
-        if (Number(s.expense) > 0) setMonthlyExpenses(Number(s.expense));
-      })
-      .catch(() => {});
+    Promise.allSettled([
+      dashboardApi.summary(),
+      transactionsApi.categories(),
+      transactionsApi.list(),
+      goalsApi.list(),
+    ]).then(([summaryResult, categoriesResult, transactionsResult, goalsResult]) => {
+      const errors: string[] = [];
+      if (summaryResult.status === "fulfilled") {
+        setBalance(Number(summaryResult.value.data.data.balance) || 0);
+      } else {
+        errors.push(getApiErrorMessage(summaryResult.reason, "Ringkasan gagal dimuat."));
+      }
 
-    transactionsApi
-      .categories()
-      .then((res) => {
-        const cats = res.data?.data;
-        if (Array.isArray(cats)) setApiCategories(cats);
-      })
-      .catch(() => {});
+      if (categoriesResult.status === "fulfilled") {
+        setApiCategories(categoriesResult.value.data.data);
+      } else {
+        errors.push(getApiErrorMessage(categoriesResult.reason, "Kategori gagal dimuat."));
+      }
 
-    transactionsApi
-      .list()
-      .then((res) => {
-        const list = res.data?.data;
-        if (!Array.isArray(list) || list.length === 0) return;
-        const mapped: TransactionItem[] = list.map((tx) => {
-          const type: TransactionType =
-            tx.type === "income" ? "Income" : "Expense";
-          const category = normalizeCategory(tx.category_name || "", type);
+      if (transactionsResult.status === "fulfilled") {
+        const mapped: TransactionItem[] = transactionsResult.value.data.data.map((tx) => {
+          const type: TransactionType = tx.type === "income" ? "Income" : "Expense";
           return {
             id: String(tx.id),
-            date: tx.transaction_date?.slice(0, 10) || "2026-09-20",
+            date: tx.transaction_date?.slice(0, 10) || "",
             title: tx.description || tx.category_name || "Transaction",
             subtitle: tx.category_name || type,
-            category,
+            category: normalizeCategory(tx.category_name || "", type),
             type,
             amount: Number(tx.amount) || 0,
           };
         });
         setTransactions(mapped);
-      })
-      .catch(() => {});
-  }, []);
+        const currentMonth = new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" });
+        const monthly = mapped.filter((tx) => getMonthKey(tx.date) === currentMonth);
+        setMonthlyIncome(monthly.reduce((sum, tx) => sum + (tx.type === "Income" ? tx.amount : 0), 0));
+        setMonthlyExpenses(monthly.reduce((sum, tx) => sum + (tx.type === "Expense" ? tx.amount : 0), 0));
+      } else {
+        errors.push(getApiErrorMessage(transactionsResult.reason, "Transaksi gagal dimuat."));
+      }
+      if (goalsResult.status === "fulfilled") {
+        setGoals(goalsResult.value.data.data);
+      } else {
+        errors.push(getApiErrorMessage(goalsResult.reason, "Target tabungan gagal dimuat."));
+      }
+      setDataError(errors.join(" "));
+    });
+  }, [router]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -304,71 +251,166 @@ export default function TransactionsPage() {
   };
 
   const availableMonths = useMemo(() => {
-    const set = new Set<string>(["Sep 2026", "Aug 2026"]);
+    const set = new Set<string>();
     transactions.forEach((tx) => set.add(getMonthKey(tx.date)));
-    return ["All Months", ...Array.from(set)];
+    return ["All Months", ...Array.from(set).filter(Boolean)];
   }, [transactions]);
+  const availableCategories = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          apiCategories.map((category) =>
+            normalizeCategory(
+              category.name,
+              category.type === "income" ? "Income" : "Expense",
+            ),
+          ),
+        ),
+      ),
+    [apiCategories],
+  );
+  const formCategories = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          apiCategories
+            .filter((category) =>
+              category.type === (formType === "Income" ? "income" : "expense"),
+            )
+            .map((category) => normalizeCategory(category.name, formType)),
+        ),
+      ),
+    [apiCategories, formType],
+  );
+  const totalGoalSavings = goals.reduce(
+    (total, goal) => total + (Number(goal.current_amount) || 0),
+    0,
+  );
+  const formNumericAmount = Number(formAmount) || 0;
+  const availableBalance = balance - totalGoalSavings;
+  const savingsShortfall = Math.max(0, formNumericAmount - availableBalance);
+  const requiredGoalDebit = Math.min(savingsShortfall, totalGoalSavings);
+  const selectedGoalBalance = goals
+    .filter((goal) => selectedGoalIds.includes(goal.id))
+    .reduce((total, goal) => total + (Number(goal.current_amount) || 0), 0);
+
+  const handleReceiptSelected = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setReceiptStatus("");
+
+    if (!file.type.startsWith("image/")) {
+      setReceiptStatus("Pilih file gambar struk.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setReceiptStatus("Ukuran gambar maksimal 8 MB.");
+      return;
+    }
+
+    setIsScanningReceipt(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string") resolve(reader.result);
+          else reject(new Error("File struk tidak dapat dibaca."));
+        };
+        reader.onerror = () => reject(new Error("File struk tidak dapat dibaca."));
+        reader.readAsDataURL(file);
+      });
+      const imageBase64 = dataUrl.split(",")[1];
+      if (!imageBase64) throw new Error("Format gambar struk tidak valid.");
+
+      const response = await aiApi.extractReceiptImage(
+        imageBase64,
+        file.type || "image/jpeg",
+      );
+      const receipt: ReceiptExtraction = response.data.data;
+      const receiptType: TransactionType =
+        receipt.suggested_type === "income" ? "Income" : "Expense";
+      const normalizedReceiptCategory = normalizeCategory(
+        receipt.category,
+        receiptType,
+      );
+      const availableReceiptCategories = apiCategories
+        .filter((category) => category.type === (receiptType === "Income" ? "income" : "expense"))
+        .map((category) => normalizeCategory(category.name, receiptType));
+
+      setFormTitle(receipt.name || "");
+      if (Number(receipt.amount) > 0) setFormAmount(String(Math.round(receipt.amount)));
+      setFormType(receiptType);
+      if (
+        receiptType === "Expense" &&
+        availableReceiptCategories.includes(normalizedReceiptCategory)
+      ) {
+        setFormCategory(normalizedReceiptCategory);
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(receipt.date)) {
+        setFormDate(receipt.date);
+      }
+      setReceiptStatus(
+        Number(receipt.amount) > 0
+          ? "Struk berhasil dibaca. Periksa kembali detail sebelum menyimpan."
+          : "Struk terbaca, tetapi totalnya tidak jelas. Masukkan nominal secara manual.",
+      );
+    } catch (requestError: unknown) {
+      setReceiptStatus(
+        getApiErrorMessage(requestError, "Struk gagal diproses oleh backend."),
+      );
+    } finally {
+      setIsScanningReceipt(false);
+    }
+  };
 
   const filteredTransactions = useMemo(() => {
     const query = (tableSearch || topSearch).trim().toLowerCase();
 
-    return transactions.filter((tx) => {
-      const matchesQuery =
-        !query ||
-        tx.title.toLowerCase().includes(query) ||
-        tx.subtitle.toLowerCase().includes(query) ||
-        tx.category.toLowerCase().includes(query);
+    return transactions
+      .filter((tx) => {
+        const matchesQuery =
+          !query ||
+          tx.title.toLowerCase().includes(query) ||
+          tx.subtitle.toLowerCase().includes(query) ||
+          tx.category.toLowerCase().includes(query);
 
-      const matchesMonth =
-        selectedMonth === "All Months" ||
-        getMonthKey(tx.date) === selectedMonth;
+        const matchesMonth =
+          selectedMonth === "All Months" ||
+          getMonthKey(tx.date) === selectedMonth;
 
-      const matchesCategory =
-        selectedCategory === "All Categories" ||
-        tx.category === selectedCategory;
+        const matchesCategory =
+          selectedCategory === "All Categories" ||
+          tx.category === selectedCategory;
 
-      return matchesQuery && matchesMonth && matchesCategory;
-    });
+        return matchesQuery && matchesMonth && matchesCategory;
+      })
+      .sort(
+        (left, right) =>
+          right.date.localeCompare(left.date) ||
+          Number(right.id) - Number(left.id),
+      );
   }, [tableSearch, topSearch, selectedMonth, selectedCategory, transactions]);
-
-  const handleAiPrompt = (promptText: string) => {
-    const trimmed = promptText.trim();
-    if (!trimmed) return;
-    const lower = trimmed.toLowerCase();
-
-    if (lower.includes("food")) {
-      setAiReply(
-        "Food & Dining makes up 28% of your monthly spending (Rp 2.324.000), driven by coffee & dining out. Brewing at home 3x/week saves ~Rp 450.000/month!"
-      );
-    } else if (lower.includes("expense")) {
-      setAiReply(
-        `Your total monthly expenses are ${formatRupiah(
-          monthlyExpenses
-        )} across ${transactions.filter((t) => t.type === "Expense").length} logged activities. Transportation and Food lead this month.`
-      );
-    } else if (lower.includes("saving") || lower.includes("tip")) {
-      setAiReply(
-        "Tip: Auto-transfer 15% right after payday and review unused subscriptions — you can reach your goal 3 months earlier!"
-      );
-    } else {
-      setAiReply(
-        `Got it, ${userName}! Based on your ${transactions.length} transactions, your net cashflow stays healthy at ${formatRupiah(
-          balance
-        )}.`
-      );
-    }
-    setAiInput("");
-  };
-
-  const handleAiFormSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    handleAiPrompt(aiInput);
-  };
 
   const handleAddTransaction = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const numericAmount = Number(formAmount.replace(/[^0-9]/g, ""));
-    if (!formTitle.trim() || !numericAmount || numericAmount <= 0) return;
+    const numericAmount = Number(formAmount);
+    if (
+      !formTitle.trim() ||
+      !Number.isSafeInteger(numericAmount) ||
+      numericAmount <= 0
+    ) {
+      return;
+    }
+
+    if (formType === "Expense" && selectedGoalBalance < requiredGoalDebit) {
+      setDataError(
+        `Pilih goal untuk menutup kekurangan ${formatRupiah(requiredGoalDebit)} dari tabungan.`,
+      );
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -376,8 +418,8 @@ export default function TransactionsPage() {
       formType === "Income" ? "Income" : formCategory;
 
     const newItem: TransactionItem = {
-      id: `tx-${Date.now()}`,
-      date: formDate || "2026-09-20",
+      id: "",
+      date: formDate,
       title: formTitle.trim(),
       subtitle: formSubtitle.trim() || effectiveCategory,
       category: effectiveCategory,
@@ -385,50 +427,84 @@ export default function TransactionsPage() {
       amount: numericAmount,
     };
 
-    // Attempt backend persistence if authenticated
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("celengance_token")
-        : null;
-    if (token && token !== "demo-token") {
-      try {
-        const matchedCat = apiCategories.find(
-          (c) =>
-            c.type === formType.toLowerCase() &&
-            c.name.toLowerCase().includes(effectiveCategory.toLowerCase().split(" ")[0])
-        );
-        const fallbackCat = apiCategories.find(
-          (c) => c.type === formType.toLowerCase()
-        );
-        await transactionsApi.create({
-          category_id: matchedCat?.id || fallbackCat?.id || 1,
-          type: formType.toLowerCase(),
-          amount: numericAmount,
-          description: formSubtitle.trim()
-            ? `${formTitle.trim()} - ${formSubtitle.trim()}`
-            : formTitle.trim(),
+    const matchedCategory = apiCategories.find(
+      (category) =>
+        category.type === (formType === "Income" ? "income" : "expense") &&
+        normalizeCategory(category.name, formType) === effectiveCategory,
+    );
+    if (!matchedCategory) {
+      setDataError("Kategori transaksi tidak tersedia. Muat ulang halaman lalu coba lagi.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    try {
+      let remainingDebit = formType === "Expense" ? requiredGoalDebit : 0;
+      const goalDebits = goals
+        .filter((goal) => selectedGoalIds.includes(goal.id))
+        .sort((left, right) => left.id - right.id)
+        .flatMap((goal) => {
+          const debit = Math.min(
+            Number(goal.current_amount) || 0,
+            remainingDebit,
+          );
+          remainingDebit -= debit;
+          return debit > 0 ? [{ goal_id: goal.id, amount: debit }] : [];
         });
-      } catch {
-        // Keep optimistic UI update if backend is offline
+      const response = await transactionsApi.create({
+        category_id: matchedCategory.id,
+        type: formType === "Income" ? "income" : "expense",
+        amount: numericAmount,
+        transaction_date: formDate,
+        description: formSubtitle.trim()
+          ? `${formTitle.trim()} - ${formSubtitle.trim()}`
+          : formTitle.trim(),
+        goal_debits: goalDebits,
+      });
+      newItem.id = String(response.data.data.id);
+      if (goalDebits.length) {
+        const debitsByGoalId = new Map(
+          goalDebits.map((debit) => [debit.goal_id, debit.amount]),
+        );
+        setGoals((previous) =>
+          previous.map((goal) => ({
+            ...goal,
+            current_amount:
+              (Number(goal.current_amount) || 0) -
+              (debitsByGoalId.get(goal.id) || 0),
+          })),
+        );
       }
+    } catch (requestError: unknown) {
+      setDataError(getApiErrorMessage(requestError, "Transaksi gagal disimpan."));
+      setIsSubmitting(false);
+      return;
     }
 
     setTransactions((prev) => [newItem, ...prev]);
-    if (formType === "Income") {
+    if (getMonthKey(formDate) === new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" }) && formType === "Income") {
       setMonthlyIncome((prev) => prev + numericAmount);
+    } else if (getMonthKey(formDate) === new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" }) && formType === "Expense") {
+      setMonthlyExpenses((prev) => prev + numericAmount);
+    }
+
+    if (formType === "Income") {
       setBalance((prev) => prev + numericAmount);
     } else {
-      setMonthlyExpenses((prev) => prev + numericAmount);
-      setBalance((prev) => Math.max(0, prev - numericAmount));
+      setBalance((prev) => prev - numericAmount);
     }
 
     setFormTitle("");
     setFormSubtitle("");
     setFormAmount("");
+    setFormDate(new Date().toISOString().slice(0, 10));
     setFormType("Expense");
     setFormCategory("Food & Dining");
+    setSelectedGoalIds([]);
+    setReceiptStatus("");
     setIsSubmitting(false);
     setIsAddModalOpen(false);
+    setDataError("");
     showToast(`Transaction "${newItem.title}" added successfully.`);
   };
 
@@ -490,14 +566,25 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        {/* Right Bell & Amril Avatar */}
+        {/* Right Bell & Avatar */}
         <div className="order-2 flex items-center gap-3 sm:order-3">
           <div className="relative">
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 setShowNotifPopover((prev) => !prev);
                 setShowUserMenu(false);
+                if (!notifications) {
+                  try {
+                    const response = await notificationsApi.list();
+                    setNotifications(response.data.data);
+                  } catch (requestError: unknown) {
+                    setDataError(
+                      getApiErrorMessage(requestError, "Notifikasi gagal dimuat."),
+                    );
+                    setNotifications([]);
+                  }
+                }
               }}
               aria-label="Notifications"
               className="relative flex h-10 w-10 items-center justify-center rounded-full text-[#1f3128] transition-colors hover:bg-white/80"
@@ -514,21 +601,25 @@ export default function TransactionsPage() {
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-400 ring-2 ring-[#fcfdfc]" />
             </button>
 
             {showNotifPopover && (
               <div className="absolute right-0 z-30 mt-2 w-72 rounded-2xl border border-slate-100 bg-white p-4 shadow-[0_18px_46px_rgba(20,51,38,0.12)]">
                 <p className="text-xs font-bold text-[#10241a]">Notifications</p>
-                <div className="mt-2.5 space-y-2 text-xs">
-                  <div className="rounded-xl bg-rose-50/80 p-2.5 text-[#5b3843]">
-                    <strong className="text-rose-500">Spending Alert:</strong>{" "}
-                    Starbucks &amp; Food Dining up 12% this month.
-                  </div>
-                  <div className="rounded-xl bg-emerald-50/70 p-2.5 text-[#1b4332]">
-                    <strong>Income Logged:</strong> September Salary recorded.
-                  </div>
-                </div>
+                {notifications === null ? (
+                  <p className="mt-2.5 text-xs text-slate-500">Loading notifications...</p>
+                ) : notifications.length ? (
+                  <ul className="mt-2.5 max-h-64 space-y-2 overflow-y-auto text-xs">
+                    {notifications.slice(0, 5).map((notification) => (
+                      <li key={notification.id} className="rounded-xl bg-emerald-50/70 p-2.5 text-[#1b4332]">
+                        <strong>{notification.title}</strong>
+                        <p className="mt-1">{notification.body}</p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2.5 text-xs text-slate-500">You have no notifications.</p>
+                )}
               </div>
             )}
           </div>
@@ -586,10 +677,12 @@ export default function TransactionsPage() {
       </header>
 
       {/* PAGE HEADER */}
-      <section className="mt-7">
-        <p className="text-[12.5px] font-medium text-[#6f7f76]">
-          Sunday, 20 September 2026
+      {dataError && (
+        <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
+          {dataError}
         </p>
+      )}
+      <section className="mt-7">
         <h1 className="mt-0.5 text-[32px] font-extrabold leading-tight tracking-[-0.03em] text-[#0e261a] sm:text-[38px]">
           Transactions
         </h1>
@@ -600,7 +693,7 @@ export default function TransactionsPage() {
 
       {/* MAIN 2-COLUMN GRID */}
       <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[276px_minmax(0,1fr)]">
-        {/* LEFT COLUMN: SUMMARY WIDGETS + INTERACTIVE AI ASSISTANT CARD */}
+        {/* LEFT COLUMN: SUMMARY WIDGETS */}
         <aside className="space-y-3.5">
           {/* 1. Active Balance Card */}
           <div className="flex items-center justify-between rounded-2xl border border-emerald-100/90 bg-emerald-50/70 px-4 py-4 shadow-[0_8px_22px_rgba(20,51,38,0.03)]">
@@ -701,130 +794,6 @@ export default function TransactionsPage() {
             </div>
           </div>
 
-          {/* 4. Interactive Soft Pink AI Assistant Card */}
-          <div className="flex min-h-[430px] flex-col justify-between rounded-3xl border border-rose-100 bg-rose-50/80 p-4.5 shadow-[0_12px_34px_rgba(251,111,146,0.09)]">
-            {/* Top Pill Badge */}
-            <div>
-              <Link
-                href="/ai-insight"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#fb6f92] px-3 py-1 text-[11.5px] font-bold text-white shadow-2xs transition-colors hover:bg-[#ef567d]"
-              >
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[9px] text-[#fb6f92]">
-                  ✦
-                </span>
-                AI Assistant
-              </Link>
-
-              {/* Center Glow Orb + Greeting */}
-              <div className="mt-4 text-center">
-                <div
-                  aria-hidden="true"
-                  className="mx-auto h-24 w-24 rounded-full"
-                  style={{
-                    background:
-                      "radial-gradient(circle, rgba(251,111,146,0.92) 0%, rgba(255,168,190,0.48) 44%, rgba(255,229,236,0) 75%)",
-                  }}
-                />
-                <h2 className="mt-2 text-[13.5px] font-extrabold text-[#c44569]">
-                  Hi, {userName}!
-                </h2>
-                <p className="mx-auto mt-1 max-w-[210px] text-[11px] leading-relaxed text-[#7c6a70]">
-                  I can help you understand your transactions, find spending
-                  patterns, or give personalized suggestions.
-                </p>
-              </div>
-
-              {/* Dynamic AI Reply Box */}
-              {aiReply && (
-                <div className="mt-3 rounded-2xl border border-rose-100 bg-white/90 p-3 text-[11.5px] leading-relaxed text-[#3a2a30] shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#fb6f92]">
-                      ✦ AI Response
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setAiReply(null)}
-                      className="text-[10px] font-semibold text-slate-400 hover:text-slate-600"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                  <p className="mt-1">{aiReply}</p>
-                </div>
-              )}
-            </div>
-
-            {/* Bottom Quick Prompts + Mini Chat Input */}
-            <div className="mt-5">
-              <div className="flex flex-col items-start gap-1.5">
-                {QUICK_PROMPTS.map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    onClick={() => handleAiPrompt(prompt)}
-                    className="rounded-full bg-[#ffc2d1]/75 px-3 py-1.5 text-left text-[10.5px] font-semibold text-[#8c2d49] transition-colors hover:bg-[#ffb3c6]"
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-
-              {/* Mini Chat Input Bar */}
-              <form
-                onSubmit={handleAiFormSubmit}
-                className="mt-3.5 flex items-center gap-2"
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    showToast("Attach receipt feature coming soon.")
-                  }
-                  aria-label="Attach file"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#c44569] transition-colors hover:bg-rose-100"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-4 w-4"
-                  >
-                    <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-                  </svg>
-                </button>
-
-                <div className="flex h-9 flex-1 items-center rounded-full bg-white pl-3 pr-1 shadow-2xs ring-1 ring-rose-100 focus-within:ring-rose-300">
-                  <input
-                    type="text"
-                    value={aiInput}
-                    onChange={(e) => setAiInput(e.target.value)}
-                    placeholder="Ask AI..."
-                    className="w-full bg-transparent text-[11.5px] text-[#2a1d22] placeholder:text-[#b299a1] focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    aria-label="Send message to AI"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#fb6f92] text-white transition-colors hover:bg-[#eb567d]"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="h-3.5 w-3.5"
-                    >
-                      <path d="M5 12h14" />
-                      <path d="m12 5 7 7-7 7" />
-                    </svg>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
         </aside>
 
         {/* RIGHT COLUMN: FILTER BAR + RECENT TRANSACTIONS TABLE */}
@@ -878,7 +847,7 @@ export default function TransactionsPage() {
               className="h-11 rounded-full border border-slate-100 bg-white px-4 text-[12.5px] font-semibold text-[#182c21] shadow-[0_6px_18px_rgba(20,51,38,0.04)] focus:border-[#1b4332] focus:outline-none"
             >
               <option value="All Categories">All Categories</option>
-              {CATEGORY_OPTIONS.map((cat) => (
+              {availableCategories.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
                 </option>
@@ -1031,6 +1000,27 @@ export default function TransactionsPage() {
             </div>
 
             <form onSubmit={handleAddTransaction} className="mt-5 space-y-4">
+              <input
+                ref={receiptInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleReceiptSelected}
+              />
+              <button
+                type="button"
+                onClick={() => receiptInputRef.current?.click()}
+                disabled={isScanningReceipt}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-rose-200 bg-rose-50/60 px-4 py-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-50 disabled:opacity-60"
+              >
+                {isScanningReceipt ? "Membaca struk..." : "Scan receipt with AI"}
+              </button>
+              {receiptStatus && (
+                <p className="text-xs text-slate-600" role="status">
+                  {receiptStatus}
+                </p>
+              )}
+
               {/* Type Segmented Toggle */}
               <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#f1f5f2] p-1">
                 {(["Expense", "Income"] as TransactionType[]).map((t) => (
@@ -1096,7 +1086,7 @@ export default function TransactionsPage() {
                     }
                     className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#10241a] focus:border-[#1b4332] focus:outline-none disabled:bg-slate-50"
                   >
-                    {CATEGORY_OPTIONS.map((cat) => (
+                    {formCategories.map((cat) => (
                       <option key={cat} value={cat}>
                         {cat}
                       </option>
@@ -1133,6 +1123,61 @@ export default function TransactionsPage() {
                 />
               </div>
 
+              {formType === "Expense" && requiredGoalDebit > 0 && (
+                <fieldset className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3.5">
+                  <legend className="px-1 text-xs font-semibold text-[#1b4332]">
+                    Use savings from goals
+                  </legend>
+                  <p className="mb-2 text-[11px] leading-relaxed text-slate-600">
+                    Saldo tersedia tidak cukup. Pilih goal untuk menutup{" "}
+                    {formatRupiah(requiredGoalDebit)}.
+                    {savingsShortfall > totalGoalSavings
+                      ? ` Semua tabungan goal (${formatRupiah(totalGoalSavings)}) akan digunakan.`
+                      : ""}
+                  </p>
+                  <div className="max-h-36 space-y-2 overflow-y-auto">
+                    {goals
+                      .filter((goal) => Number(goal.current_amount) > 0)
+                      .map((goal) => (
+                        <label
+                          key={goal.id}
+                          className="flex cursor-pointer items-center justify-between gap-3 text-xs text-[#253b2f]"
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={selectedGoalIds.includes(goal.id)}
+                              onChange={(event) =>
+                                setSelectedGoalIds((previous) =>
+                                  event.target.checked
+                                    ? [...previous, goal.id]
+                                    : previous.filter((id) => id !== goal.id),
+                                )
+                              }
+                              className="accent-[#1b4332]"
+                            />
+                            <span className="truncate">{goal.name}</span>
+                          </span>
+                          <span className="shrink-0 text-slate-500">
+                            {formatRupiah(Number(goal.current_amount) || 0)}
+                          </span>
+                        </label>
+                      ))}
+                  </div>
+                  <p
+                    className={`mt-2 text-[11px] font-semibold ${
+                      selectedGoalBalance >= requiredGoalDebit
+                        ? "text-emerald-700"
+                        : "text-rose-700"
+                    }`}
+                    aria-live="polite"
+                  >
+                    Dipilih {formatRupiah(selectedGoalBalance)} /{" "}
+                    {formatRupiah(requiredGoalDebit)}
+                  </p>
+                </fieldset>
+              )}
+
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
@@ -1143,7 +1188,7 @@ export default function TransactionsPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isScanningReceipt}
                   className="rounded-xl bg-[#1b4332] px-6 py-2.5 text-xs font-semibold text-white shadow-[0_8px_18px_rgba(27,67,50,0.22)] transition-colors hover:bg-[#143326] disabled:opacity-60"
                 >
                   {isSubmitting ? "Saving..." : "Save Transaction"}
