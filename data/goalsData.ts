@@ -1,5 +1,18 @@
 import { GoalItem } from "@/types/goal";
 
+export const DEFAULT_GOAL_IMAGE = "/images/Vector@2x.webp";
+
+export function resolveGoalImage(imageUrl?: string): {
+  src: string;
+  isDefaultLogo: boolean;
+} {
+  const trimmed = imageUrl?.trim();
+  if (!trimmed || trimmed === DEFAULT_GOAL_IMAGE) {
+    return { src: DEFAULT_GOAL_IMAGE, isDefaultLogo: true };
+  }
+  return { src: trimmed, isDefaultLogo: false };
+}
+
 export function formatGoalRupiah(amount: number): string {
   return `Rp${Math.round(amount).toLocaleString("id-ID")}`;
 }
@@ -243,5 +256,28 @@ export function getGoalBySlug(slug: string): GoalItem {
   const found = allGoals.find(
     (g) => g.slug === normalized || g.id === normalized
   );
-  return found ?? INITIAL_GOALS[3]; // Fallback to Dust La Stella
+  if (found) return found;
+
+  const fallbackTitle = decodeURIComponent(slug)
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+  return {
+    id: normalized,
+    slug: normalized,
+    title: fallbackTitle || "Savings Goal",
+    category: "Other",
+    currentAmount: 0,
+    targetAmount: 1000000,
+    progressPercentage: 0,
+    imageUrl: DEFAULT_GOAL_IMAGE,
+    lastUpdatedDate: "Sep, 20",
+    lastUpdatedTime: "12:00pm",
+    savingTips: INITIAL_GOALS[3].savingTips,
+    balanceHistory: INITIAL_GOALS[3].balanceHistory.map((pt) => ({
+      month: pt.month,
+      balance: 0,
+    })),
+    contributions: [],
+  };
 }

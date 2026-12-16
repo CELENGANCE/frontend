@@ -6,9 +6,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { dashboardApi, goalsApi } from "@/services/api";
 import {
+  DEFAULT_GOAL_IMAGE,
   formatGoalRupiah,
   INITIAL_GOALS,
   loadStoredCustomGoals,
+  resolveGoalImage,
   slugifyGoalTitle,
 } from "@/data/goalsData";
 import { GoalItem } from "@/types/goal";
@@ -95,7 +97,7 @@ export default function GoalsCatalogPage() {
                 currentAmount: current,
                 targetAmount: target,
                 progressPercentage: pct,
-                imageUrl: "/images/goals/dust-la-stella.svg",
+                imageUrl: DEFAULT_GOAL_IMAGE,
                 lastUpdatedDate: "Sep, 20",
                 lastUpdatedTime: "12:00pm",
                 savingTips: INITIAL_GOALS[3].savingTips,
@@ -392,22 +394,39 @@ export default function GoalsCatalogPage() {
               No goals match &ldquo;{searchQuery}&rdquo;.
             </div>
           ) : (
-            filteredGoals.map((goal) => (
-              <Link
-                key={goal.id}
-                href={`/goals/${goal.slug}`}
-                className="group flex items-center gap-4 rounded-[22px] border border-slate-100 bg-white p-4 shadow-[0_10px_28px_rgba(20,51,38,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#cce4d2] hover:shadow-[0_16px_36px_rgba(20,51,38,0.09)]"
-              >
-                {/* Left Product Thumbnail */}
-                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-slate-100/80 bg-[#fbfcfb] p-1.5">
-                  <Image
-                    src={goal.imageUrl}
-                    alt={goal.title}
-                    fill
-                    sizes="96px"
-                    className="object-contain p-1 transition-transform duration-300 group-hover:scale-105"
-                  />
-                </div>
+            filteredGoals.map((goal) => {
+              const { src: imageSrc, isDefaultLogo } = resolveGoalImage(
+                goal.imageUrl
+              );
+
+              return (
+                <Link
+                  key={goal.id}
+                  href={`/goals/${goal.slug}`}
+                  className="group flex items-center gap-4 rounded-[22px] border border-slate-100 bg-white p-4 shadow-[0_10px_28px_rgba(20,51,38,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#cce4d2] hover:shadow-[0_16px_36px_rgba(20,51,38,0.09)]"
+                >
+                  {/* Left Product Thumbnail / Default Celengance Logo */}
+                  {isDefaultLogo ? (
+                    <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-rose-100/80 bg-rose-50/70 p-4">
+                      <Image
+                        src={imageSrc}
+                        alt={goal.title}
+                        width={56}
+                        height={56}
+                        className="h-14 w-14 object-contain transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                  ) : (
+                    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-slate-100/80 bg-[#fbfcfb] p-1.5">
+                      <Image
+                        src={imageSrc}
+                        alt={goal.title}
+                        fill
+                        sizes="96px"
+                        className="object-contain p-1 transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                  )}
 
                 {/* Right Goal Details & Progress */}
                 <div className="flex min-w-0 flex-1 flex-col justify-between">
@@ -460,7 +479,8 @@ export default function GoalsCatalogPage() {
                   </p>
                 </div>
               </Link>
-            ))
+              );
+            })
           )}
         </div>
       </section>

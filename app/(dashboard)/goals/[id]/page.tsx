@@ -1,11 +1,19 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import GoalBalanceChart from "@/components/goals/GoalBalanceChart";
-import { formatGoalRupiah, getGoalBySlug } from "@/data/goalsData";
+import {
+  DEFAULT_GOAL_IMAGE,
+  formatGoalRupiah,
+  getGoalBySlug,
+  resolveGoalImage,
+  slugifyGoalTitle,
+} from "@/data/goalsData";
+import { goalsApi } from "@/services/api";
+import { GoalItem } from "@/types/goal";
 
 type ChartPeriod = "This Year" | "Last 6 Months";
 type SavingsFilter = "This Month" | "All Time";
@@ -34,10 +42,52 @@ export default function GoalProgressDetailPage() {
   const [showNotifPopover, setShowNotifPopover] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
-  const goal = useMemo(() => {
-    const rawId = typeof params?.id === "string" ? params.id : "dust-la-stella";
-    return getGoalBySlug(rawId);
-  }, [params]);
+  const rawId = typeof params?.id === "string" ? params.id : "dust-la-stella";
+
+  const baseGoal = useMemo(() => getGoalBySlug(rawId), [rawId]);
+  const [apiGoalOverride, setApiGoalOverride] = useState<GoalItem | null>(null);
+
+  useEffect(() => {
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("celengance_token")
+        : null;
+    if (!token || token === "demo-token") return;
+
+    goalsApi
+      .list()
+      .then((res) => {
+        const list = res.data?.data;
+        if (!Array.isArray(list)) return;
+        const normalized = decodeURIComponent(rawId).toLowerCase();
+        const match = list.find((g) => {
+          const slug = slugifyGoalTitle(g.name);
+          return (
+            slug === normalized ||
+            `goal-${g.id}` === normalized ||
+            String(g.id) === normalized
+          );
+        });
+        if (!match) return;
+        const current = Number(match.current_amount) || 0;
+        const target = Number(match.target_amount) || 1;
+        const pct = Math.min(100, Math.round((current / target) * 100));
+        setApiGoalOverride({
+          ...baseGoal,
+          title: match.name,
+          currentAmount: current,
+          targetAmount: target,
+          progressPercentage: pct,
+          imageUrl: baseGoal.imageUrl || DEFAULT_GOAL_IMAGE,
+          backendId: match.id,
+        });
+      })
+      .catch(() => {});
+  }, [rawId, baseGoal]);
+
+  const goal = apiGoalOverride ?? baseGoal;
+  const { src: detailImageSrc, isDefaultLogo: isDetailDefaultLogo } =
+    resolveGoalImage(goal.imageUrl);
 
   const chartData = useMemo(() => {
     if (chartPeriod === "This Year") return goal.balanceHistory;
@@ -230,16 +280,29 @@ export default function GoalProgressDetailPage() {
           <div className="flex flex-col justify-between lg:col-span-6">
             {/* Product Summary Card */}
             <div className="flex flex-col items-center gap-6 rounded-[26px] border border-slate-100 bg-white p-6 shadow-[0_12px_34px_rgba(20,51,38,0.05)] sm:flex-row">
-              <div className="relative h-44 w-44 shrink-0 overflow-hidden rounded-2xl bg-[#fbfcfb] p-2">
-                <Image
-                  src={goal.imageUrl}
-                  alt={goal.title}
-                  fill
-                  sizes="176px"
-                  className="object-contain p-1"
-                  priority
-                />
-              </div>
+              {isDetailDefaultLogo ? (
+                <div className="flex h-44 w-44 shrink-0 items-center justify-center rounded-2xl border border-rose-100/80 bg-rose-50/70 p-4">
+                  <Image
+                    src={detailImageSrc}
+                    alt={goal.title}
+                    width={112}
+                    height={112}
+                    className="h-28 w-28 object-contain"
+                    priority
+                  />
+                </div>
+              ) : (
+                <div className="relative h-44 w-44 shrink-0 overflow-hidden rounded-2xl bg-[#fbfcfb] p-2">
+                  <Image
+                    src={detailImageSrc}
+                    alt={goal.title}
+                    fill
+                    sizes="176px"
+                    className="object-contain p-1"
+                    priority
+                  />
+                </div>
+              )}
 
               <div className="flex flex-1 flex-col items-center text-center sm:items-start sm:text-left">
                 <h1 className="bg-gradient-to-r from-[#0e261a] via-[#3f4a43] to-[#c47283] bg-clip-text text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-transparent sm:text-[32px]">

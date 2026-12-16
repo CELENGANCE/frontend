@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import OnboardingNavbar from "@/components/onboarding/OnboardingNavbar";
 import { goalsApi } from "@/services/api";
 import {
+  DEFAULT_GOAL_IMAGE,
   INITIAL_GOALS,
   saveCustomGoal,
   slugifyGoalTitle,
@@ -31,37 +32,37 @@ const CATEGORY_CARDS: {
     id: "House",
     label: "House",
     mappedCategory: "House",
-    imageUrl: "/images/goals/dust-la-stella.svg",
+    imageUrl: DEFAULT_GOAL_IMAGE,
   },
   {
     id: "Vehicle",
     label: "Vehicle",
     mappedCategory: "Vehicle",
-    imageUrl: "/images/goals/erok.svg",
+    imageUrl: DEFAULT_GOAL_IMAGE,
   },
   {
     id: "Emergency",
     label: "Emergency",
     mappedCategory: "Emergency",
-    imageUrl: "/images/goals/animal-farm.svg",
+    imageUrl: DEFAULT_GOAL_IMAGE,
   },
   {
     id: "Travel",
     label: "Travel",
     mappedCategory: "Travel",
-    imageUrl: "/images/goals/hacipupu.svg",
+    imageUrl: DEFAULT_GOAL_IMAGE,
   },
   {
     id: "Investment",
     label: "Investment",
     mappedCategory: "Investment",
-    imageUrl: "/images/goals/jersey-emyu.svg",
+    imageUrl: DEFAULT_GOAL_IMAGE,
   },
   {
     id: "Custom",
     label: "Custom",
     mappedCategory: "Other",
-    imageUrl: "/images/goals/kuku-funky.svg",
+    imageUrl: DEFAULT_GOAL_IMAGE,
     isCustom: true,
   },
 ];
